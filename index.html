@@ -1100,6 +1100,10 @@
         .basket-table .rm { background: none; border: 1px solid #e74c3c; border-radius: 50%; width: 26px; height: 26px; color: #e74c3c; cursor: pointer; font-size: 13px; line-height: 1; }
         .basket-table .rm:hover { background: #e74c3c; color: #fff; }
         #detailRows.collapsed { display: none; }
+        .lote-preview { background: #f4f9ff; border: 1px solid #cfe3f7; border-radius: 6px; padding: 10px 12px; font-size: 14px; max-height: 190px; overflow-y: auto; }
+        .lote-preview table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+        .lote-preview td { padding: 2px 6px; border-bottom: 1px solid #e3edf7; font-family: monospace; }
+        .lote-preview .dup { color: #c0392b; font-weight: 700; }
         .equipment-counters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 15px; font-size: 14px; }
         .equipment-counters span { background: #ecf0f1; border-radius: 14px; padding: 4px 12px; }
         .equipment-counters strong { margin-left: 4px; }
@@ -1491,6 +1495,9 @@
                     </div>
                     <div class="filter-group">
                         <label>&nbsp;</label>
+                        <button class="btn btn-success" onclick="showLoteModal()" style="margin-right:6px">
+                            <i class="fas fa-layer-group"></i> Cadastrar lote
+                        </button>
                         <button class="btn btn-primary" onclick="showAddEquipmentModal()">
                             <i class="fas fa-plus"></i> Novo Aparelho
                         </button>
@@ -2322,6 +2329,81 @@
                         <button class="btn btn-success" onclick="saveReservation()">
                             <i class="fas fa-save"></i> Salvar Reserva
                         </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal: cadastro em lote (remessa nova) -->
+            <div id="loteModal" class="modal">
+                <div class="modal-content" style="max-width:760px">
+                    <div class="modal-header">
+                        <h3 class="modal-title">Cadastrar lote de aparelhos (remessa nova)</h3>
+                        <button class="modal-close" onclick="closeModal('loteModal')">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="lote_tipo">Aparelho *</label>
+                                <select id="lote_tipo" class="form-control" onchange="loteSugerirPadrao()">
+                                    <option value="">Selecione...</option>
+                                    <option value="CHROMEBOOK">CHROMEBOOK</option>
+                                    <option value="NOTEBOOK">NOTEBOOK</option>
+                                    <option value="SMARTPHONE">SMARTPHONE</option>
+                                    <option value="TABLET">TABLET</option>
+                                    <option value="HEAD SET">HEAD SET</option>
+                                    <option value="CAIXA DE SOM">CAIXA DE SOM</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="lote_qtd">Quantidade *</label>
+                                <input type="number" id="lote_qtd" class="form-control" min="1" max="300" value="1" oninput="lotePreview()">
+                                <div class="auto-fill-label" id="lote_qtd_hint">Se ler os números de série abaixo, a quantidade é contada sozinha.</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="lote_prefixo">Padrão do código (prefixo)</label>
+                                <input type="text" id="lote_prefixo" class="form-control" oninput="lotePreview()" placeholder="ex.: TB-">
+                            </div>
+                            <div class="ag-linha">
+                                <div class="form-group">
+                                    <label for="lote_inicio">Começa em</label>
+                                    <input type="number" id="lote_inicio" class="form-control" min="0" oninput="lotePreview()">
+                                </div>
+                                <div class="form-group">
+                                    <label for="lote_digitos">Dígitos</label>
+                                    <input type="number" id="lote_digitos" class="form-control" min="1" max="6" oninput="lotePreview()">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="lote_local">Local *</label>
+                                <select id="lote_local" class="form-control">
+                                    <option value="Sala de informática">Sala de informática</option>
+                                    <option value="Sala dos professores">Sala dos professores</option>
+                                    <option value="Depósito 1ª andar">Depósito 1ª andar</option>
+                                    <option value="Coordenação">Coordenação</option>
+                                    <option value="Vice Direção">Vice Direção</option>
+                                    <option value="Secretaria">Secretaria</option>
+                                    <option value="Direção">Direção</option>
+                                    <option value="Anfiteatro">Anfiteatro</option>
+                                    <option value="Sala de aula">Sala de aula</option>
+                                    <option value="Quadra">Quadra</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="lote_data">Data de cadastro</label>
+                                <input type="date" id="lote_data" class="form-control">
+                            </div>
+                            <div class="form-group" style="grid-column: 1 / -1;">
+                                <label for="lote_series">Números de série (opcional) — um por linha</label>
+                                <textarea id="lote_series" class="form-control" rows="5" spellcheck="false" style="font-family:monospace"
+                                    placeholder="Clique aqui e leia com o leitor o código de barras de série de cada aparelho (ou cole uma lista). Cada leitura vai para uma linha."></textarea>
+                            </div>
+                        </div>
+                        <div id="lote_preview" class="lote-preview"></div>
+                        <div id="lote_msg" class="scan-status"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="closeModal('loteModal')">Cancelar</button>
+                        <button class="btn btn-success" id="lote_salvar" onclick="salvarLote()"><i class="fas fa-qrcode"></i> Cadastrar e imprimir etiquetas</button>
                     </div>
                 </div>
             </div>
@@ -5442,6 +5524,153 @@ Data: ${formatDate(reserve.date)}`);
             } else if (idSuggested) {
                 input.value = '';
             }
+        }
+
+        // ---------- Cadastro em lote ----------
+        // Padrão mais usado do tipo (ex.: TABLET -> "TB-", 2 dígitos, próximo 24)
+        function padraoDoTipo(tipo) {
+            const padroes = {};
+            (equipamentos[tipo] || []).forEach(eq => {
+                const m = /^(.*?)(\d+)$/.exec(String(eq.id).trim());
+                if (!m) return;
+                const p = padroes[m[1]] || (padroes[m[1]] = { n: 0, max: 0, width: 0 });
+                p.n++; p.max = Math.max(p.max, parseInt(m[2], 10)); p.width = Math.max(p.width, m[2].length);
+            });
+            const melhor = Object.entries(padroes).sort((a, b) => b[1].n - a[1].n)[0];
+            if (melhor) return { prefixo: melhor[0], proximo: melhor[1].max + 1, digitos: melhor[1].width };
+            const siglas = { CHROMEBOOK: 'CHB-', NOTEBOOK: 'NB-', SMARTPHONE: 'SP-', TABLET: 'TB-', 'HEAD SET': 'HS-', 'CAIXA DE SOM': 'CX-' };
+            return { prefixo: siglas[tipo] || 'AP-', proximo: 1, digitos: 3 };
+        }
+
+        function showLoteModal() {
+            ['lote_tipo', 'lote_prefixo', 'lote_inicio', 'lote_digitos', 'lote_series'].forEach(id => { document.getElementById(id).value = ''; });
+            document.getElementById('lote_qtd').value = 1;
+            document.getElementById('lote_local').value = 'Sala de informática';
+            document.getElementById('lote_data').value = localDateISO();
+            document.getElementById('lote_msg').textContent = '';
+            document.getElementById('lote_preview').innerHTML = 'Escolha o aparelho para ver os códigos que serão gerados.';
+            openModal('loteModal');
+            attachLoteSeries();
+            setTimeout(() => document.getElementById('lote_tipo').focus(), 50);
+        }
+
+        function loteSugerirPadrao() {
+            const tipo = document.getElementById('lote_tipo').value;
+            if (!tipo) return;
+            const p = padraoDoTipo(tipo);
+            document.getElementById('lote_prefixo').value = p.prefixo;
+            document.getElementById('lote_inicio').value = p.proximo;
+            document.getElementById('lote_digitos').value = p.digitos;
+            lotePreview();
+        }
+
+        function loteSeries() {
+            return document.getElementById('lote_series').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+        }
+
+        // Gera a lista do lote, pulando números que já existem
+        function loteItens() {
+            const tipo = document.getElementById('lote_tipo').value;
+            const prefixo = document.getElementById('lote_prefixo').value;
+            let num = parseInt(document.getElementById('lote_inicio').value, 10);
+            const digitos = Math.max(1, parseInt(document.getElementById('lote_digitos').value, 10) || 1);
+            const series = loteSeries();
+            const qtd = series.length || Math.max(0, parseInt(document.getElementById('lote_qtd').value, 10) || 0);
+            if (!tipo || isNaN(num) || !qtd) return [];
+            const itens = [], usados = new Set();
+            for (let i = 0; i < qtd && i < 300; i++) {
+                let id;
+                do { id = prefixo + String(num).padStart(digitos, '0'); num++; } while (findEquipmentById(id) || usados.has(codeKey(id)));
+                usados.add(codeKey(id));
+                itens.push({ id, tipo, serial: series[i] || '' });
+            }
+            return itens;
+        }
+
+        function lotePreview() {
+            const series = loteSeries();
+            const qtdEl = document.getElementById('lote_qtd');
+            if (series.length) { qtdEl.value = series.length; qtdEl.readOnly = true; }
+            else qtdEl.readOnly = false;
+            document.getElementById('lote_qtd_hint').textContent = series.length
+                ? `${series.length} número(s) de série lido(s): a quantidade segue a lista.`
+                : 'Se ler os números de série abaixo, a quantidade é contada sozinha.';
+            const itens = loteItens();
+            const el = document.getElementById('lote_preview');
+            if (!itens.length) { el.innerHTML = 'Escolha o aparelho e a quantidade para ver os códigos que serão gerados.'; return; }
+            const seriesExistentes = new Set();
+            forEachEquipment((t, eq) => { if (codeKey(eq.serial).length >= 5) seriesExistentes.add(codeKey(eq.serial)); });
+            const vistos = new Set();
+            const linhas = itens.map((it, i) => {
+                const k = codeKey(it.serial);
+                const dup = it.serial && (seriesExistentes.has(k) || vistos.has(k));
+                vistos.add(k);
+                return `<tr><td>${i + 1}</td><td><strong>${escapeHtml(it.id)}</strong></td><td class="${dup ? 'dup' : ''}">${escapeHtml(it.serial || '—')}${dup ? ' (repetido)' : ''}</td></tr>`;
+            }).join('');
+            el.innerHTML = `Serão cadastrados <strong>${itens.length} ${escapeHtml(itens[0].tipo)}</strong>: de <strong>${escapeHtml(itens[0].id)}</strong> a <strong>${escapeHtml(itens[itens.length - 1].id)}</strong>.
+                <table><tbody>${linhas}</tbody></table>`;
+        }
+
+        // O leitor deste lugar pode não mandar ENTER: quebra a linha sozinho depois de cada leitura
+        function attachLoteSeries() {
+            const ta = document.getElementById('lote_series');
+            if (ta._ok) return;
+            ta._ok = true;
+            let tFirst = 0, tLast = 0, n = 0, prev = 0, timer = null;
+            ta.addEventListener('input', () => {
+                const now = performance.now(), len = ta.value.length, add = len - prev; prev = len;
+                lotePreview();
+                if (add <= 0) return;
+                if (n === 0 || now - tLast > 300) { tFirst = now; n = 0; }
+                n += add; tLast = now;
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    const rapido = n >= SCAN_MIN_CHARS && (tLast - tFirst) / Math.max(1, n - 1) <= SCAN_MAX_MS_PER_CHAR;
+                    if (rapido && !ta.value.endsWith('\n')) { ta.value += '\n'; prev = ta.value.length; swallowEnterUntil = performance.now() + 600; lotePreview(); }
+                    n = 0;
+                }, SCAN_IDLE_MS);
+            });
+            ta.addEventListener('keydown', e => {
+                // ENTER que o leitor manda logo depois da quebra automática: não cria linha vazia
+                if (e.key === 'Enter' && performance.now() < swallowEnterUntil) { e.preventDefault(); swallowEnterUntil = 0; }
+            });
+        }
+
+        async function salvarLote() {
+            const msg = document.getElementById('lote_msg');
+            const itens = loteItens();
+            const local = document.getElementById('lote_local').value;
+            const data = document.getElementById('lote_data').value || null;
+            msg.className = 'scan-status error';
+            if (!itens.length) { msg.textContent = 'Escolha o aparelho, o padrão e a quantidade.'; return; }
+            if (!document.getElementById('lote_prefixo').value.trim() && !confirm('O código ficará só com números (sem prefixo). Continuar?')) return;
+            if (!cloudReady) { msg.textContent = 'Sem conexão com o banco. Verifique a internet e tente de novo.'; return; }
+            if (document.querySelector('#lote_preview .dup') && !confirm('Há números de série repetidos (marcados em vermelho). Cadastrar mesmo assim?')) return;
+            if (!confirm(`Cadastrar ${itens.length} ${itens[0].tipo} (${itens[0].id} a ${itens[itens.length - 1].id})?`)) return;
+
+            const linhas = itens.map(it => ({ id: it.id, tipo: it.tipo, serial: it.serial || null, status: 'Disponível', local, data_registro: data, observacoes: null }));
+            const btn = document.getElementById('lote_salvar');
+            btn.disabled = true; msg.className = 'scan-status'; msg.textContent = 'Salvando…';
+            const { error } = await sb.from('aparelhos').insert(linhas);
+            btn.disabled = false;
+            if (error) {
+                msg.className = 'scan-status error';
+                msg.textContent = /duplicate|unique/i.test(error.message)
+                    ? 'Algum desses códigos já existe no banco (talvez cadastrado em outro computador). Feche e abra o lote de novo para gerar números livres.'
+                    : 'Não foi possível salvar: ' + error.message;
+                return;
+            }
+            const tipo = itens[0].tipo;
+            if (!equipamentos[tipo]) equipamentos[tipo] = [];
+            itens.forEach(it => {
+                equipamentos[tipo].push({ id: it.id, serial: it.serial, status: 'Disponível', location: local, registrationDate: data || '', notes: '' });
+                syncedStatus.set(it.id, 'Disponível');
+            });
+            persistData();
+            closeModal('loteModal');
+            loadEquipmentTable();
+            try { loadHistory(); } catch (e) {}
+            printQrLabelsFor(itens.map(it => it.id));
         }
 
         function setEquipmentModalMsg(kind, msg) {
