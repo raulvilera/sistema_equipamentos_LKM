@@ -1057,6 +1057,24 @@
         .scan-mode label:has(input:checked) { background: #3498db; border-color: #3498db; color: #fff; }
         .scan-mode label.devolucao:has(input:checked) { background: #27ae60; border-color: #27ae60; }
         .scan-mode label.avaria:has(input:checked) { background: #e67e22; border-color: #e67e22; }
+        .return-panel { margin-top: 12px; background: #fff; border: 1px solid #cfe3d6; border-radius: 8px; padding: 12px 15px; }
+        .return-panel h4 { margin: 0 0 8px; font-size: 15px; color: #2c3e50; }
+        .return-teacher { font-size: 20px; font-weight: 700; color: #1e8449; }
+        .return-meta { font-size: 13px; color: #555; margin: 2px 0 8px; }
+        .return-progress { height: 14px; background: #ecf0f1; border-radius: 7px; overflow: hidden; margin: 6px 0 4px; }
+        .return-progress > div { height: 100%; background: #27ae60; transition: width .3s; }
+        .return-count { font-weight: 600; font-size: 15px; }
+        .return-items { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; max-height: 150px; overflow-y: auto; }
+        .return-items span { font-family: monospace; font-size: 12px; padding: 2px 7px; border-radius: 10px; }
+        .return-items .pend { background: #fdecea; color: #c0392b; border: 1px solid #f5b7b1; }
+        .return-items .ok { background: #eafaf1; color: #1e8449; border: 1px solid #abebc6; text-decoration: line-through; }
+        .return-items .last { background: #27ae60; color: #fff; text-decoration: none; }
+        .open-list { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .open-list td { padding: 5px 6px; border-bottom: 1px solid #eee; }
+        .open-list tr { cursor: pointer; }
+        .open-list tr:hover td { background: #f4f9ff; }
+        .open-list tr.sel td { background: #eafaf1; font-weight: 600; }
+        .return-back { background: none; border: none; color: #2980b9; cursor: pointer; font-size: 13px; padding: 0; }
         .scan-input { font-size: 20px !important; font-family: monospace; letter-spacing: 1px; }
         .scan-status { margin-top: 8px; font-weight: 500; min-height: 24px; }
         .scan-status.ok { color: #1e8449; }
@@ -1736,6 +1754,7 @@
                         <input type="text" id="scanInput" class="form-control scan-input" autocomplete="off" spellcheck="false"
                                placeholder="Aponte o leitor para o QR Code do aparelho (ou digite o código e tecle Enter)">
                         <div id="scanStatus" class="scan-status">Leitor pronto. Na Retirada, cada leitura adiciona o aparelho à lista abaixo.</div>
+                        <div id="returnPanel" class="return-panel" style="display:none"></div>
                         <ul id="scanLog" class="scan-log"></ul>
                         <div class="scan-help">O QR Code contém o Nº de identificação do aparelho (ex.: CB-028). Também aceita o Nº de série. Etiquetas: aba Histórico → "Imprimir etiquetas QR".</div>
                     </div>
@@ -4133,6 +4152,7 @@ Data: ${formatDate(reserve.date)}`);
                 tableBody.appendChild(row);
             });
             persistData();
+            try { renderReturnPanel(); } catch (e) {}
         }
 
         function editRegistro(id) {
@@ -4332,10 +4352,12 @@ Data: ${formatDate(reserve.date)}`);
             lastScan = { key: '', at: 0 }; // permite reler na hora o mesmo aparelho no novo modo
             const msgs = {
                 retirada: 'Modo <strong>RETIRADA</strong>: cada leitura adiciona o aparelho à lista abaixo.',
-                devolucao: 'Modo <strong>DEVOLUÇÃO</strong>: cada leitura dá baixa no aparelho na retirada em aberto.',
+                devolucao: 'Modo <strong>DEVOLUÇÃO</strong>: leia qualquer aparelho e o sistema identifica o professor que o retirou.',
                 avaria: 'Modo <strong>AVARIA</strong>: leia o QR Code do aparelho com defeito e descreva o problema. Se ele estiver emprestado, a devolução é feita junto.'
             };
             scanFeedback(mode === 'avaria' ? 'warn' : 'ok', msgs[mode]);
+            if (mode === 'devolucao') { returnFocusId = null; returnLastItem = ''; }
+            renderReturnPanel();
             focusScanInput();
         }
 
@@ -4438,14 +4460,16 @@ Data: ${formatDate(reserve.date)}`);
             }
             eq.status = 'Disponível';
             const r = markItemReturned(registro, eq.id);
-            let msg = `Devolvido: <strong>${escapeHtml(eq.id)}</strong> (${escapeHtml(type)}) — ${escapeHtml(registro.teacherName)}, ${escapeHtml(registro.studentClass)}. ${r.devolvidos}/${r.total} devolvidos.`;
-            msg += r.concluido ? ' <strong>Registro concluído.</strong>' : ' Faltam: ' + escapeHtml(r.faltam.join(', '));
+            let msg = `Devolvido: <strong>${escapeHtml(eq.id)}</strong> (${escapeHtml(type)}) — ${escapeHtml(registro.teacherName)}. ${r.devolvidos}/${r.total} devolvidos.`;
+            if (r.concluido) msg += ' <strong>Registro concluído.</strong>';
             updateRegistrosTable(); // também salva
             scanFeedback('ok', msg, `${escapeHtml(eq.id)} — devolvido (${r.devolvidos}/${r.total})`);
         }
 
         // Marca um aparelho como devolvido numa retirada em aberto (e conclui o registro se for o último)
         function markItemReturned(registro, eqId, obs) {
+            returnFocusId = registro.id;
+            returnLastItem = codeKey(eqId);
             const item = registro.equipment.find(it => codeKey(it.id) === codeKey(eqId) && !it.returned);
             if (item) {
                 item.returned = true;
@@ -4462,6 +4486,64 @@ Data: ${formatDate(reserve.date)}`);
                 registro.status = 'Entregue';
             }
             return { total, devolvidos, concluido, faltam: registro.equipment.filter(it => !it.returned).map(it => it.id) };
+        }
+
+        // ---------- Painel de devolução ----------
+        // No modo Devolução mostra o professor identificado pela leitura, o progresso
+        // e o que falta; antes da primeira leitura, lista as retiradas em aberto.
+        let returnFocusId = null;      // registro em destaque
+        let returnLastItem = '';       // último aparelho devolvido (destaque)
+
+        function openRegistros() {
+            return registros.filter(r => !r.returnDate && (r.equipment || []).some(it => !it.returned))
+                .sort((a, b) => b.id - a.id);
+        }
+
+        function renderReturnPanel() {
+            const el = document.getElementById('returnPanel');
+            if (!el) return;
+            if (scanMode !== 'devolucao') { el.style.display = 'none'; return; }
+            el.style.display = '';
+            const r = returnFocusId ? registros.find(x => x.id === returnFocusId) : null;
+
+            if (r) {
+                const itens = r.equipment || [];
+                const total = itens.reduce((s, it) => s + (it.quantity || 1), 0);
+                const dev = itens.filter(it => it.returned).reduce((s, it) => s + (it.quantity || 1), 0);
+                const pct = total ? Math.round(dev * 100 / total) : 0;
+                const pend = itens.filter(it => !it.returned);
+                const ok = itens.filter(it => it.returned);
+                const concluido = !!r.returnDate;
+                el.innerHTML = `
+                    <h4><i class="fas fa-user-check"></i> Devolução identificada pela leitura</h4>
+                    <div class="return-teacher">${escapeHtml(r.teacherName)}</div>
+                    <div class="return-meta">${escapeHtml(r.studentClass || '')}${r.room ? ' · ' + escapeHtml(r.room) : ''} · retirado em ${formatDate(r.withdrawalDate)} ${escapeHtml(r.withdrawalTime || '')}</div>
+                    <div class="return-count">${concluido ? '✅ Todos os aparelhos devolvidos — registro concluído' : `${dev} de ${total} devolvidos · faltam ${total - dev}`}</div>
+                    <div class="return-progress"><div style="width:${pct}%"></div></div>
+                    <div class="return-items">
+                        ${pend.map(it => `<span class="pend" title="Falta devolver">${escapeHtml(it.id)}</span>`).join('')}
+                        ${ok.map(it => `<span class="ok ${codeKey(it.id) === returnLastItem ? 'last' : ''}" title="Devolvido">${escapeHtml(it.id)}</span>`).join('')}
+                    </div>
+                    ${openRegistros().length > (concluido ? 0 : 1) ? '<div style="margin-top:8px"><button type="button" class="return-back" onclick="returnFocusId=null;renderReturnPanel();focusScanInput()">← ver todas as retiradas em aberto</button></div>' : ''}`;
+                return;
+            }
+
+            const abertos = openRegistros();
+            if (!abertos.length) {
+                el.innerHTML = '<h4><i class="fas fa-check-circle"></i> Nenhuma retirada em aberto</h4><div class="return-meta">Todos os aparelhos emprestados já foram devolvidos.</div>';
+                return;
+            }
+            el.innerHTML = `
+                <h4><i class="fas fa-list"></i> Retiradas em aberto — leia qualquer aparelho para identificar o professor</h4>
+                <table class="open-list">${abertos.map(x => {
+                    const tot = x.equipment.reduce((s, it) => s + (it.quantity || 1), 0);
+                    const dev = x.equipment.filter(it => it.returned).reduce((s, it) => s + (it.quantity || 1), 0);
+                    return `<tr onclick="returnFocusId=${Number(x.id)};renderReturnPanel();focusScanInput()">
+                        <td><strong>${escapeHtml(x.teacherName)}</strong></td>
+                        <td>${escapeHtml(x.studentClass || '')}</td>
+                        <td>${formatDate(x.withdrawalDate)} ${escapeHtml(x.withdrawalTime || '')}</td>
+                        <td style="text-align:right;white-space:nowrap">faltam <strong>${tot - dev}</strong> de ${tot}</td></tr>`;
+                }).join('')}</table>`;
         }
 
         // ---------- Avaria pela leitura do QR Code ----------
