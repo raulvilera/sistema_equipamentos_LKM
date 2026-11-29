@@ -2,12 +2,21 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111917">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Equipamentos">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
+    <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
     <title>Sistema de Gestão de Equipamentos Tecnológicos</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
     <!-- Gerador de QR Code (etiquetas dos aparelhos) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -1578,6 +1587,90 @@
             .header-content { flex-direction: column; gap: 10px; align-items: flex-start; }
             .user-info { flex-wrap: wrap; }
         }
+
+        /* ===== APP NO CELULAR ===== */
+        .scan-row { display: flex; gap: 8px; align-items: stretch; }
+        .scan-row .scan-input { flex: 1 1 auto; min-width: 0; width: auto; }
+        .scan-row .cam-btn { flex: 0 0 auto; width: auto; }
+        .cam-btn { background: rgba(77,144,240,.12); color: #7DB3FF; border: 1.5px solid #3F7FDC; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+        .cam-btn:hover { background: #2f6fd6; color: #fff; }
+        .title-with-action { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .title-with-action .cam-btn { font-size: 14px; padding: 8px 14px; }
+        .install-btn { border-color: var(--giz-amarelo) !important; color: var(--giz-amarelo) !important; }
+        /* leitor pela câmera */
+        #camOverlay { position: fixed; inset: 0; z-index: 3000; background: #050807; display: none; flex-direction: column; color: var(--giz); }
+        #camOverlay.open { display: flex; }
+        .cam-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; background: var(--lousa-1); border-bottom: 1px solid var(--lousa-3); }
+        .cam-top h3 { margin: 0; font-size: 17px; color: var(--giz); }
+        .cam-top .cam-sub { font-size: 13px; color: var(--giz-suave, #a9b8b2); }
+        .cam-close { background: var(--giz-amarelo); color: #111917; border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 700; font-size: 15px; cursor: pointer; }
+        .cam-stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        .cam-stage video { width: 100%; height: 100%; object-fit: cover; }
+        .cam-frame { position: absolute; width: min(68vw, 300px); aspect-ratio: 1; border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(5,8,7,.55); border: 3px solid var(--giz-amarelo); pointer-events: none; transition: border-color .15s; }
+        .cam-frame.ok { border-color: #4ade80; } .cam-frame.erro { border-color: #f87171; }
+        .cam-bottom { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--lousa-1); border-top: 1px solid var(--lousa-3); }
+        .cam-msg { font-size: 15px; min-height: 22px; }
+        .cam-msg.ok { color: #4ade80; } .cam-msg.warn { color: var(--giz-amarelo); } .cam-msg.error { color: #f87171; }
+        .cam-count { font-size: 13px; color: #a9b8b2; margin-top: 4px; }
+        .cam-erro-box { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; font-size: 15px; line-height: 1.5; }
+
+        @media (max-width: 768px) {
+            html, body { overflow-x: hidden; }
+            body .container { padding: 12px 10px calc(84px + env(safe-area-inset-bottom)); }
+            header { padding-top: env(safe-area-inset-top); }
+            body .header-content { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; }
+            body .logo { font-size: 15px; flex: 1 1 auto; }
+            body .user-info { gap: 6px; font-size: 13px; width: 100%; }
+            body .user-info .logout-btn { padding: 6px 10px; font-size: 12px; margin-right: 0 !important; }
+            body .user-info #currentUser { flex: 1 1 100%; font-size: 13px; }
+            /* navegação fixa embaixo, estilo app */
+            body .container .nav-tabs {
+                position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; margin: 0; border-radius: 0;
+                display: flex; flex-wrap: nowrap; gap: 0; overflow: visible; padding: 4px 2px calc(4px + env(safe-area-inset-bottom));
+                background: rgba(17,25,23,.97); border-top: 1px solid #2c3d38; box-shadow: 0 -6px 18px rgba(0,0,0,.35);
+            }
+            body .container .nav-tab {
+                flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; padding: 7px 0 6px; border: 0; border-radius: 10px;
+                font-size: 0; background: transparent; justify-content: center; align-items: center; margin: 0 1px;
+            }
+            body .container .nav-tab i { font-size: 19px; margin: 0; }
+            body .container .nav-tab::after { content: attr(data-short); font-size: 10.5px; font-weight: 600; letter-spacing: .01em; line-height: 1; }
+            body .container .nav-tab.active { background: #2f6fd6; }
+            /* tabelas viram cartões */
+            .table-responsive { overflow: visible; }
+            .data-table, .data-table tbody { display: block; width: 100%; }
+            .data-table thead { display: none; }
+            .data-table tr { display: block; margin: 0 0 10px; padding: 8px 12px; background: var(--lousa-1); border: 1px solid var(--lousa-3); border-radius: 12px; }
+            .data-table td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0 !important; border: 0 !important; border-bottom: 1px dashed var(--lousa-3) !important; text-align: right; font-size: 14px; word-break: break-word; }
+            .data-table td:last-child { border-bottom: 0 !important; }
+            .data-table td::before { content: attr(data-label); flex: 0 0 auto; max-width: 45%; text-align: left; font-weight: 600; font-size: 12.5px; color: #a9b8b2; }
+            .data-table td[data-label=""]::before, .data-table td[colspan]::before { display: none; }
+            .data-table td[colspan] { justify-content: center; text-align: center; }
+            .data-table td .btn, .data-table td button { min-height: 38px; }
+            .data-table input.form-control, .data-table select.form-control { max-width: 62%; }
+            /* modais ocupam a tela */
+            .modal .modal-content { width: 100%; max-width: 100%; max-height: 100%; height: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); }
+            .modal-footer { position: sticky; bottom: 0; background: var(--lousa-1); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+            /* toque confortável */
+            .btn { min-height: 42px; }
+            .form-control { font-size: 16px; min-height: 44px; } /* 16px evita o zoom automático do iPhone */
+            .scan-input { font-size: 16px !important; }
+            .scan-row .cam-btn { padding: 0 14px; }
+            .scan-mode { flex-wrap: wrap; gap: 6px; }
+            .scan-mode label { flex: 1 1 0; justify-content: center; text-align: center; }
+            .filter-container { flex-direction: column; gap: 10px; }
+            .filter-group { width: 100%; min-width: 0; }
+            .form-title { font-size: 19px; }
+            .title-with-action .cam-btn { width: 100%; justify-content: center; }
+            .basket-head { flex-direction: column; align-items: stretch; gap: 10px; }
+            /* lista da retirada: uma linha por aparelho (cabem 35+ na tela) */
+            .data-table.basket-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 7px 10px; margin-bottom: 6px; }
+            .data-table.basket-table td { display: block; padding: 0 !important; border: 0 !important; text-align: left; font-size: 14px; }
+            .data-table.basket-table td::before { display: none; }
+            .data-table.basket-table td:last-child { margin-left: auto; }
+            .data-table.basket-table td .btn, .data-table.basket-table td button { min-height: 34px; }
+            .basket-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+        }
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
@@ -1667,6 +1760,7 @@
                     <span id="syncStatus" class="sync-status"></span>
                     <select id="verComo" class="ver-como" style="display:none" onchange="mudarVisao(this.value)" title="Ver o sistema como outro perfil"></select>
                     <span id="currentUser">Administrador</span>
+                    <button id="installBtn" class="logout-btn install-btn" style="display:none" onclick="instalarApp()"><i class="fas fa-mobile-alt"></i> Instalar app</button>
                     <button class="logout-btn" style="margin-right:8px;" onclick="openPasswordModal()">Alterar senha</button>
                     <button class="logout-btn" onclick="logout()">Sair</button>
                 </div>
@@ -1675,25 +1769,25 @@
 
         <div class="container">
             <div class="nav-tabs">
-                <div class="nav-tab active" onclick="openTab('dashboard')">
+                <div class="nav-tab active" data-short="Início" onclick="openTab('dashboard')">
                     <i class="fas fa-chart-line"></i> Dashboard
                 </div>
-                <div class="nav-tab" onclick="openTab('register')">
+                <div class="nav-tab" data-short="Cadastro" onclick="openTab('register')">
                     <i class="fas fa-cubes"></i> Cadastro
                 </div>
-                <div class="nav-tab" data-prof="1" onclick="openTab('agenda')">
+                <div class="nav-tab" data-prof="1" data-short="Agenda" onclick="openTab('agenda')">
                     <i class="fas fa-calendar-check"></i> Agendamentos
                 </div>
-                <div class="nav-tab" onclick="openTab('maintenance')">
+                <div class="nav-tab" data-short="Manut." onclick="openTab('maintenance')">
                     <i class="fas fa-tools"></i> MANUTENÇÃO
                 </div>
-                <div class="nav-tab" onclick="openTab('reports')">
+                <div class="nav-tab" data-short="Relatório" onclick="openTab('reports')">
                     <i class="fas fa-file-alt"></i> Relatório
                 </div>
-                <div class="nav-tab" onclick="openTab('registration')">
+                <div class="nav-tab" data-short="Registro" onclick="openTab('registration')">
                     <i class="fas fa-clipboard-list"></i> Registro
                 </div>
-                <div class="nav-tab" onclick="openTab('history')">
+                <div class="nav-tab" data-short="Histórico" onclick="openTab('history')">
                     <i class="fas fa-history"></i> Histórico
                 </div>
             </div>
@@ -1877,8 +1971,9 @@
 
             <!-- Cadastro de Equipamentos -->
             <div id="register" class="tab-content">
-                <h2 class="form-title">
-                    <i class="fas fa-cubes"></i> Cadastro de Equipamentos
+                <h2 class="form-title title-with-action">
+                    <span><i class="fas fa-cubes"></i> Cadastro de Equipamentos</span>
+                    <button type="button" class="btn cam-btn" onclick="abrirCameraCadastro()" title="Ler o QR Code de um aparelho com a câmera"><i class="fas fa-camera"></i> <span>Ler QR pela câmera</span></button>
                 </h2>
                 
                 <div class="filter-container">
@@ -2338,8 +2433,11 @@
                                 <label class="avaria"><input type="radio" name="scanMode" value="avaria" onchange="setScanMode(this.value)"> <i class="fas fa-exclamation-triangle"></i> Avaria</label>
                             </div>
                         </div>
+                        <div class="scan-row">
                         <input type="text" id="scanInput" class="form-control scan-input" autocomplete="off" spellcheck="false"
                                placeholder="Aponte o leitor para o QR Code do aparelho (ou digite o código e tecle Enter)">
+                            <button type="button" class="btn cam-btn" onclick="abrirCameraRegistro()" title="Ler QR Code com a câmera do celular"><i class="fas fa-camera"></i> <span>Câmera</span></button>
+                        </div>
                         <div id="scanStatus" class="scan-status">Leitor pronto. Na Retirada, cada leitura adiciona o aparelho à lista abaixo.</div>
                         <div id="returnPanel" class="return-panel" style="display:none"></div>
                         <ul id="scanLog" class="scan-log"></ul>
@@ -3515,7 +3613,7 @@
                 loadEquipmentTable();
             } else if (tabId === 'agenda') {
                 renderAgenda();
-                if (agenda.sepId) setTimeout(() => { const i = document.getElementById('sepScanInput'); if (i) i.focus(); }, 50);
+                if (agenda.sepId && !telaToque()) setTimeout(() => { const i = document.getElementById('sepScanInput'); if (i) i.focus(); }, 50);
             } else if (tabId === 'reservations') {
                 updateReservations();
             } else if (tabId === 'reserve') {
@@ -5072,6 +5170,7 @@ Data: ${formatDate(reserve.date)}`);
 
         function focusScanInput() {
             const input = document.getElementById('scanInput');
+            if (telaToque()) return; // no celular não abre o teclado sozinho (a leitura é pela câmera)
             if (input && document.getElementById('registration').classList.contains('active')) input.focus();
         }
 
@@ -6711,7 +6810,7 @@ Data: ${formatDate(reserve.date)}`);
             renderAgenda();
             const p = document.getElementById('separacaoPanel');
             p.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            setTimeout(() => { const i = document.getElementById('sepScanInput'); if (i) i.focus(); }, 300);
+            if (!telaToque()) setTimeout(() => { const i = document.getElementById('sepScanInput'); if (i) i.focus(); }, 300);
         }
         function fecharSeparacao() {
             agenda.sepId = null;
@@ -6737,7 +6836,10 @@ Data: ${formatDate(reserve.date)}`);
                     </div>
                     <button class="btn btn-secondary btn-sm" onclick="fecharSeparacao()">Fechar</button>
                 </div>
+                <div class="scan-row">
                 <input type="text" id="sepScanInput" class="form-control scan-input" autocomplete="off" spellcheck="false" placeholder="Leia o QR Code de cada ${escapeHtml(a.tipo)} para reservar…">
+                    <button type="button" class="btn cam-btn" onclick="abrirCameraSeparacao()" title="Ler QR Code com a câmera do celular"><i class="fas fa-camera"></i> <span>Câmera</span></button>
+                </div>
                 <div id="sepStatus" class="scan-status">${sep.length >= a.quantidade ? '✅ Quantidade completa. Na hora da retirada, clique em "Registrar retirada".' : 'Cada leitura reserva o aparelho para este professor.'}</div>
                 <div class="return-count">${sep.length} de ${a.quantidade} separados</div>
                 <div class="return-progress"><div style="width:${pct}%"></div></div>
@@ -6752,7 +6854,7 @@ Data: ${formatDate(reserve.date)}`);
                 </div>`;
             if (codigoAtual) document.getElementById('sepRegistrante').value = codigoAtual;
             attachSepInput();
-            if (focado || sepBusy) document.getElementById('sepScanInput').focus();
+            if (focado || (sepBusy && !telaToque() && !camera.aberta)) document.getElementById('sepScanInput').focus();
         }
 
         function sepFeedback(kind, html) {
@@ -6992,6 +7094,227 @@ Data: ${formatDate(reserve.date)}`);
             document.getElementById(modalId).style.display = 'none';
         }
         
+
+        // =====================================================================
+        //  APP NO CELULAR — instalação (PWA), leitura pela câmera, tabelas
+        // =====================================================================
+        function telaToque() {
+            try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; }
+        }
+
+        // ---------- Instalar como aplicativo ----------
+        let installPrompt = null;
+        const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const appInstalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        function mostrarBotaoInstalar() {
+            const b = document.getElementById('installBtn');
+            if (b) b.style.display = (!appInstalado() && (installPrompt || (ehIOS && telaToque()))) ? '' : 'none';
+        }
+        window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; mostrarBotaoInstalar(); });
+        window.addEventListener('appinstalled', () => { installPrompt = null; mostrarBotaoInstalar(); });
+        async function instalarApp() {
+            if (installPrompt) {
+                installPrompt.prompt();
+                try { await installPrompt.userChoice; } catch (e) {}
+                installPrompt = null; mostrarBotaoInstalar();
+            } else if (ehIOS) {
+                alert('Para instalar no iPhone/iPad:\n\n1. Abra este endereço no Safari.\n2. Toque em Compartilhar (quadrado com a seta para cima).\n3. Escolha "Adicionar à Tela de Início".');
+            }
+        }
+        if ('serviceWorker' in navigator && location.protocol === 'https:') {
+            window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW', e)));
+        }
+        window.addEventListener('load', mostrarBotaoInstalar);
+
+        // ---------- Leitor de QR Code pela câmera ----------
+        const camera = { aberta: false, stream: null, raf: 0, onCode: null, statusId: '', continuo: true, ultimo: '', ultimoEm: 0, lidos: 0, detector: null, ocupado: false };
+
+        function garantirOverlayCamera() {
+            let ov = document.getElementById('camOverlay');
+            if (ov) return ov;
+            ov = document.createElement('div');
+            ov.id = 'camOverlay';
+            ov.setAttribute('role', 'dialog');
+            ov.setAttribute('aria-modal', 'true');
+            ov.innerHTML = `
+                <div class="cam-top">
+                    <div><h3 id="camTitulo">Ler QR Code</h3><div class="cam-sub" id="camSub"></div></div>
+                    <button type="button" class="cam-close" onclick="fecharCamera()">Concluir</button>
+                </div>
+                <div class="cam-stage">
+                    <video id="camVideo" playsinline muted autoplay></video>
+                    <div class="cam-frame" id="camFrame"></div>
+                    <div class="cam-erro-box" id="camErro" style="display:none"></div>
+                </div>
+                <div class="cam-bottom">
+                    <div class="cam-msg" id="camMsg">Aponte a câmera para o QR Code do aparelho.</div>
+                    <div class="cam-count" id="camCount"></div>
+                </div>`;
+            document.body.appendChild(ov);
+            return ov;
+        }
+
+        async function abrirCamera({ titulo, sub, onCode, statusId, continuo = true }) {
+            const ov = garantirOverlayCamera();
+            Object.assign(camera, { onCode, statusId, continuo, ultimo: '', ultimoEm: 0, lidos: 0, ocupado: false });
+            document.getElementById('camTitulo').textContent = titulo;
+            document.getElementById('camSub').textContent = sub || '';
+            document.getElementById('camMsg').className = 'cam-msg';
+            document.getElementById('camMsg').textContent = 'Aponte a câmera para o QR Code do aparelho.';
+            document.getElementById('camCount').textContent = '';
+            const erroBox = document.getElementById('camErro');
+            erroBox.style.display = 'none';
+            if (document.activeElement) document.activeElement.blur();
+            ov.classList.add('open');
+            camera.aberta = true;
+            document.body.style.overflow = 'hidden';
+            try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume && audioCtx.resume(); } catch (e) {}
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                erroBox.innerHTML = 'Este navegador não libera a câmera.<br>Abra o sistema pelo Chrome (Android) ou Safari (iPhone), no endereço https.';
+                erroBox.style.display = 'flex';
+                return;
+            }
+            try {
+                camera.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+            } catch (e) {
+                erroBox.innerHTML = (e && e.name === 'NotAllowedError')
+                    ? 'A câmera foi bloqueada.<br>Toque no cadeado ao lado do endereço, permita a <strong>Câmera</strong> e tente de novo.'
+                    : 'Não foi possível abrir a câmera (' + escapeHtml(e && e.message || String(e)) + ').';
+                erroBox.style.display = 'flex';
+                return;
+            }
+            if (!camera.aberta) { pararStream(); return; }
+            const video = document.getElementById('camVideo');
+            video.srcObject = camera.stream;
+            try { await video.play(); } catch (e) {}
+            camera.detector = null;
+            try {
+                if ('BarcodeDetector' in window) {
+                    const fmts = await BarcodeDetector.getSupportedFormats();
+                    if (fmts.includes('qr_code')) camera.detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13'] .filter(f => fmts.includes(f)) });
+                }
+            } catch (e) { camera.detector = null; }
+            lerQuadro();
+        }
+
+        const camCanvas = document.createElement('canvas');
+        const camCtx = camCanvas.getContext('2d', { willReadFrequently: true });
+        let camUltimaLeitura = 0;
+        async function lerQuadro() {
+            if (!camera.aberta) return;
+            camera.raf = requestAnimationFrame(lerQuadro);
+            const video = document.getElementById('camVideo');
+            const agora = performance.now();
+            if (camera.ocupado || !video || video.readyState < 2 || agora - camUltimaLeitura < 120) return;
+            camUltimaLeitura = agora;
+            camera.ocupado = true;
+            try {
+                let texto = '';
+                if (camera.detector) {
+                    const r = await camera.detector.detect(video);
+                    if (r && r.length) texto = r[0].rawValue || '';
+                } else if (window.jsQR) {
+                    // recorta o centro (onde fica a moldura) e reduz: mais rápido no celular
+                    const vw = video.videoWidth, vh = video.videoHeight, lado = Math.min(vw, vh) * 0.8;
+                    const alvo = Math.min(560, Math.round(lado));
+                    camCanvas.width = camCanvas.height = alvo;
+                    camCtx.drawImage(video, (vw - lado) / 2, (vh - lado) / 2, lado, lado, 0, 0, alvo, alvo);
+                    const img = camCtx.getImageData(0, 0, alvo, alvo);
+                    const r = jsQR(img.data, alvo, alvo, { inversionAttempts: 'dontInvert' });
+                    if (r && r.data) texto = r.data;
+                }
+                if (texto) leituraCamera(texto.trim());
+            } catch (e) { /* quadro ruim: tenta no próximo */ }
+            camera.ocupado = false;
+        }
+
+        function leituraCamera(texto) {
+            if (!texto) return;
+            const agora = Date.now();
+            const chave = codeKey(texto);
+            if (chave === camera.ultimo && agora - camera.ultimoEm < 2500) { camera.ultimoEm = agora; return; } // o mesmo QR continua na frente da câmera
+            camera.ultimo = chave; camera.ultimoEm = agora;
+            camera.lidos++;
+            try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+            const frame = document.getElementById('camFrame');
+            frame.classList.remove('ok', 'erro'); frame.classList.add('ok');
+            setTimeout(() => frame.classList.remove('ok', 'erro'), 600);
+            const msg = document.getElementById('camMsg');
+            msg.className = 'cam-msg'; msg.textContent = 'Lido: ' + texto;
+            try { camera.onCode(texto); } catch (e) { console.error(e); }
+            if (!camera.continuo) { fecharCamera(); return; }
+            // mostra no rodapé o resultado que o sistema deu para essa leitura
+            const espelhar = () => {
+                if (!camera.aberta) return;
+                if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+                const st = camera.statusId && document.getElementById(camera.statusId);
+                if (!st) return;
+                const tipo = st.classList.contains('error') ? 'error' : st.classList.contains('warn') ? 'warn' : st.classList.contains('ok') ? 'ok' : '';
+                msg.className = 'cam-msg ' + tipo;
+                msg.textContent = st.textContent.trim();
+                if (tipo === 'error') { frame.classList.remove('ok'); frame.classList.add('erro'); }
+            };
+            setTimeout(espelhar, 250); setTimeout(espelhar, 1200);
+            const contador = camera.contador ? camera.contador() : '';
+            document.getElementById('camCount').textContent = contador || (camera.lidos + (camera.lidos === 1 ? ' leitura' : ' leituras'));
+            if (camera.contador) setTimeout(() => { if (camera.aberta) document.getElementById('camCount').textContent = camera.contador(); }, 1300);
+        }
+
+        function pararStream() {
+            if (camera.stream) { camera.stream.getTracks().forEach(t => t.stop()); camera.stream = null; }
+        }
+        function fecharCamera() {
+            camera.aberta = false;
+            cancelAnimationFrame(camera.raf);
+            pararStream();
+            const v = document.getElementById('camVideo'); if (v) v.srcObject = null;
+            const ov = document.getElementById('camOverlay'); if (ov) ov.classList.remove('open');
+            document.body.style.overflow = '';
+            camera.contador = null;
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && camera.aberta) fecharCamera(); });
+        document.addEventListener('visibilitychange', () => { if (document.hidden && camera.aberta) fecharCamera(); });
+
+        function abrirCameraRegistro() {
+            const nomes = { retirada: 'Retirada', devolucao: 'Devolução', avaria: 'Avaria' };
+            camera.contador = null;
+            abrirCamera({
+                titulo: 'Registro — ' + (nomes[scanMode] || 'Leitura'),
+                sub: scanMode === 'retirada' ? 'Leia um aparelho de cada vez. Toque em Concluir para preencher o professor e registrar.' :
+                     scanMode === 'devolucao' ? 'Leia cada aparelho devolvido.' : 'Leia o aparelho com avaria.',
+                onCode: handleScan, statusId: 'scanStatus', continuo: scanMode !== 'avaria'
+            });
+            if (scanMode === 'retirada') camera.contador = () => { const n = document.getElementById('basketCount'); return n ? n.textContent + ' aparelho(s) nesta retirada' : ''; };
+        }
+        function abrirCameraSeparacao() {
+            const a = agenda.ags.find(x => x.id === agenda.sepId);
+            if (!a) return;
+            abrirCamera({ titulo: 'Separar ' + a.tipo, sub: 'Para ' + a.professor_nome + ' · ' + a.quantidade + ' pedidos', onCode: handleSepScan, statusId: 'sepStatus', continuo: true });
+            camera.contador = () => { const ag = agenda.ags.find(x => x.id === agenda.sepId); return ag ? (ag.aparelhos || []).length + ' de ' + ag.quantidade + ' separados' : ''; };
+        }
+        function abrirCameraCadastro() {
+            camera.contador = null;
+            abrirCamera({ titulo: 'Abrir ficha do aparelho', sub: 'Leia o QR Code para editar ou cadastrar o aparelho.', onCode: handleCadastroScan, statusId: '', continuo: false });
+        }
+
+        // ---------- Tabelas em cartões no celular: rótulo de cada célula ----------
+        function rotularTabelas(raiz) {
+            (raiz || document).querySelectorAll('table.data-table').forEach(t => {
+                const ths = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+                if (!ths.length) return;
+                t.querySelectorAll('tbody tr').forEach(tr => {
+                    [...tr.children].forEach((td, i) => {
+                        const rot = ths[i] || '';
+                        if (td.getAttribute('data-label') !== rot) td.setAttribute('data-label', rot);
+                    });
+                });
+            });
+        }
+        let rotularTimer = null;
+        new MutationObserver(() => { clearTimeout(rotularTimer); rotularTimer = setTimeout(() => rotularTabelas(), 60); })
+            .observe(document.body, { childList: true, subtree: true });
+        window.addEventListener('load', () => rotularTabelas());
     </script>
 </body>
 </html>
