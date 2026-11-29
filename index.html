@@ -1152,6 +1152,10 @@
         .sep-retirada { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px; }
         .sep-retirada label { font-size: 13px; font-weight: 600; }
         .sep-retirada select { min-width: 220px; margin-top: 4px; }
+        .ver-como { font-size: 13px; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12); color: inherit; margin-right: 8px; max-width: 260px; }
+        .ver-como option { color: #2c3e50; }
+        .aviso-ver-como { background: #fff3cd; border: 1px solid #f0c36d; color: #7a5b00; border-radius: 8px; padding: 10px 15px; margin-bottom: 15px; font-size: 15px; }
+        .aviso-ver-como button { margin-left: 10px; }
         /* Professor só vê a aba Agendamentos */
         body.modo-professor .nav-tab:not([data-prof]) { display: none; }
         body.modo-professor #syncStatus { display: none; }
@@ -1241,6 +1245,7 @@
                 </div>
                 <div class="user-info">
                     <span id="syncStatus" class="sync-status"></span>
+                    <select id="verComo" class="ver-como" style="display:none" onchange="mudarVisao(this.value)" title="Ver o sistema como outro perfil"></select>
                     <span id="currentUser">Administrador</span>
                     <button class="logout-btn" style="background:#2c7be5; margin-right:8px;" onclick="openPasswordModal()">Alterar senha</button>
                     <button class="logout-btn" onclick="logout()">Sair</button>
@@ -1272,6 +1277,8 @@
                     <i class="fas fa-history"></i> Histórico
                 </div>
             </div>
+
+            <div id="avisoVerComo" class="aviso-ver-como" style="display:none"></div>
 
             <!-- Agendamentos -->
             <div id="agenda" class="tab-content">
@@ -2079,8 +2086,6 @@
                         <h4>CÓDIGOS DE REGISTRO:</h4>
                         <div class="codes-list">
                             <div class="code-item">PROATI - 001 (Raul)</div>
-                            <div class="code-item">PROATI - 002 (Juarez)</div>
-                            <div class="code-item">PROATI - 003 (Júlio)</div>
                             <div class="code-item">CGP - 004 (ERINEIDE)</div>
                             <div class="code-item">CGP - 005 (PATRÍCIA)</div>
                         </div>
@@ -2091,8 +2096,6 @@
                         <select id="registrationCode" class="form-control" required onchange="fillRegistrantName()">
                             <option value="">Selecione o código</option>
                             <option value="PROATI - 001">PROATI - 001 (Raul)</option>
-                            <option value="PROATI - 002">PROATI - 002 (Juarez)</option>
-                            <option value="PROATI - 003">PROATI - 003 (Júlio)</option>
                             <option value="CGP - 004">CGP - 004 (ERINEIDE)</option>
                             <option value="CGP - 005">CGP - 005 (PATRÍCIA)</option>
                         </select>
@@ -2538,8 +2541,6 @@
         // Dados dos registrantes
         const registrantes = {
             "PROATI - 001": "Raul Pereira Vilera Junior",
-            "PROATI - 002": "Juarez Gomes de Magalhães Filho",
-            "PROATI - 003": "Júlio César Oliveira",
             "CGP - 004": "Erineide Leite Aragão Nery",
             "CGP - 005": "Patrícia Gomes Rocha Ribeiro"
         };
@@ -2978,7 +2979,9 @@
             } else {
                 stopCloudSync();
                 stopAgenda();
-                userRole = null;
+                userRole = null; isDev = false; viewAs = null;
+                const vc = document.getElementById('verComo'); if (vc) vc.style.display = 'none';
+                const av = document.getElementById('avisoVerComo'); if (av) av.style.display = 'none';
                 document.body.classList.remove('modo-professor');
                 currentUser = null;
                 document.getElementById('mainSystem').style.display = 'none';
@@ -5048,7 +5051,7 @@ Data: ${formatDate(reserve.date)}`);
                 const ok = isScannerSpeed(n, firstAt, lastAt);
                 buffer = '';
                 if (!ok) return false;
-                if (userRole === 'professor') return false;
+                if (papelAtual() === 'professor') return false;
                 if (document.getElementById('agenda').classList.contains('active')) {
                     if (agenda.sepId) { handleSepScan(code); return true; }
                     beep('warn');
@@ -5683,8 +5686,47 @@ Data: ${formatDate(reserve.date)}`);
         // =====================================================================
         //  AGENDAMENTOS — professor agenda; gestor separa pelo QR Code e entrega
         // =====================================================================
-        let userRole = null;            // 'gestor' | 'professor'
+        let userRole = null;            // 'gestor' | 'professor' (permissão real)
         let userNome = '';
+        let isDev = false;              // desenvolvedor: acesso total + "Ver como"
+        let viewAs = null;              // { email, nome } quando o desenvolvedor vê como um professor
+
+        function papelAtual() { return viewAs ? 'professor' : userRole; }
+        function emailAtual() { return viewAs ? viewAs.email : (currentUser ? currentUser.email : ''); }
+        function nomeAtual() { return viewAs ? viewAs.nome : userNome; }
+
+        function fillVerComo() {
+            const sel = document.getElementById('verComo');
+            if (!sel) return;
+            sel.style.display = isDev ? '' : 'none';
+            if (!isDev) return;
+            const atual = viewAs ? viewAs.email : '';
+            sel.innerHTML = '<option value="">👁 Ver como: Gestor (visão completa)</option>' +
+                agenda.profs.map(p => `<option value="${escapeHtml(p.email)}">👁 Professor: ${escapeHtml(p.nome)}</option>`).join('');
+            sel.value = atual;
+        }
+
+        function mudarVisao(email) {
+            if (!email) {
+                viewAs = null;
+            } else {
+                const p = agenda.profs.find(x => x.email === email);
+                viewAs = { email, nome: p ? p.nome : email };
+            }
+            document.body.classList.toggle('modo-professor', !!viewAs);
+            document.getElementById('currentUser').textContent = viewAs ? viewAs.nome : (currentUser ? currentUser.email : '');
+            const aviso = document.getElementById('avisoVerComo');
+            if (viewAs) {
+                aviso.style.display = '';
+                aviso.innerHTML = `👁 Você está vendo o sistema como o(a) professor(a) <strong>${escapeHtml(viewAs.nome)}</strong>. Agendamentos feitos aqui ficam no nome dele(a).
+                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('verComo').value='';mudarVisao('')">Voltar à visão de gestor</button>`;
+                if (agenda.sepId) fecharSeparacao();
+                openTab('agenda');
+            } else {
+                aviso.style.display = 'none';
+                renderAgenda();
+            }
+        }
         let agendaStarted = false;
         let agendaChannel = null, agendaReloadTimer = null;
         const agenda = {
@@ -5709,6 +5751,7 @@ Data: ${formatDate(reserve.date)}`);
                 return;
             }
             userRole = (!falhou && perfil && perfil.papel === 'professor') ? 'professor' : 'gestor';
+            isDev = !falhou && perfil && perfil.papel === 'desenvolvedor';
             userNome = (perfil && perfil.nome) || user.email;
             document.body.classList.toggle('modo-professor', userRole === 'professor');
             document.getElementById('currentUser').textContent = userRole === 'professor' ? userNome : user.email;
@@ -5812,7 +5855,7 @@ Data: ${formatDate(reserve.date)}`);
                 && AG_ATIVOS.includes(a.status) && (a.aulas || []).some(x => aulas.includes(Number(x))))
                 .reduce((s, a) => s + a.quantidade, 0);
         }
-        function souDono(a) { return currentUser && String(a.professor_email).toLowerCase() === String(currentUser.email).toLowerCase(); }
+        function souDono(a) { return !!emailAtual() && String(a.professor_email).toLowerCase() === String(emailAtual()).toLowerCase(); }
 
         // ---------- Carga e tempo real ----------
         async function startAgenda() {
@@ -5889,7 +5932,7 @@ Data: ${formatDate(reserve.date)}`);
             if (atual) tipoSel.value = atual;
 
             const prof = document.getElementById('ag_professor_box');
-            if (userRole === 'gestor') {
+            if (papelAtual() === 'gestor') {
                 prof.style.display = '';
                 const sel = document.getElementById('ag_professor');
                 const atualP = sel.value;
@@ -5939,14 +5982,14 @@ Data: ${formatDate(reserve.date)}`);
             const aulas = aulasMarcadas();
             msg.className = 'scan-status error';
             let professor_email, professor_nome;
-            if (userRole === 'gestor') {
+            if (papelAtual() === 'gestor') {
                 const sel = document.getElementById('ag_professor');
                 professor_email = sel.value;
                 professor_nome = sel.value ? sel.options[sel.selectedIndex].text : '';
                 if (!professor_email) { msg.textContent = 'Escolha o professor.'; return; }
             } else {
-                professor_email = String(currentUser.email).toLowerCase();
-                professor_nome = userNome;
+                professor_email = String(emailAtual()).toLowerCase();
+                professor_nome = nomeAtual();
             }
             if (!data || !turma || !tipo || !aulas.length || !quantidade) { msg.textContent = 'Preencha data, turma, aulas, aparelho e quantidade.'; return; }
             if (data < localDateISO()) { msg.textContent = 'A data já passou.'; return; }
@@ -6007,6 +6050,7 @@ Data: ${formatDate(reserve.date)}`);
         function renderAgenda() {
             if (!document.getElementById('agendaCalendar')) return;
             fillAgendaSelects();
+            fillVerComo();
             const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
             document.getElementById('agendaMesTitulo').textContent = meses[agenda.month] + ' ' + agenda.year;
             const hoje = localDateISO();
@@ -6042,10 +6086,10 @@ Data: ${formatDate(reserve.date)}`);
                 }
             }
             const acoes = [];
-            if (userRole === 'gestor' && (a.status === 'Solicitado' || a.status === 'Separado') && a.data >= localDateISO()) {
+            if (papelAtual() === 'gestor' && (a.status === 'Solicitado' || a.status === 'Separado') && a.data >= localDateISO()) {
                 acoes.push(`<button class="btn btn-primary btn-sm" onclick="abrirSeparacao(${a.id})"><i class="fas fa-barcode"></i> Separar aparelhos</button>`);
             }
-            if ((a.status === 'Solicitado' || a.status === 'Separado') && (userRole === 'gestor' || souDono(a))) {
+            if ((a.status === 'Solicitado' || a.status === 'Separado') && (papelAtual() === 'gestor' || souDono(a))) {
                 acoes.push(`<button class="btn btn-secondary btn-sm" onclick="cancelarAgendamento(${a.id})">Cancelar</button>`);
             }
             return `<div class="ag-card ${souDono(a) ? 'meu' : ''}" style="border-left-color:${cor}">
@@ -6056,7 +6100,7 @@ Data: ${formatDate(reserve.date)}`);
                 <div>${opts && opts.comData ? `<strong>${formatDate(a.data)}</strong> · ` : ''}${escapeHtml(a.periodo)}, ${aulasTexto(a.aulas)} · ${escapeHtml(a.turma)}${a.sala ? ' · ' + escapeHtml(a.sala) : ''}</div>
                 <div><strong>${a.quantidade} ${escapeHtml(a.tipo)}</strong>${sep.length ? ` · separados: ${sep.length}/${a.quantidade}` : ''}</div>
                 ${a.observacao ? `<div class="ag-obs">${escapeHtml(a.observacao)}</div>` : ''}
-                ${sep.length && (userRole === 'gestor' || souDono(a)) ? `<div class="ag-aparelhos">${sep.map(x => `<span>${escapeHtml(x.id)}</span>`).join('')}</div>` : ''}
+                ${sep.length && (papelAtual() === 'gestor' || souDono(a)) ? `<div class="ag-aparelhos">${sep.map(x => `<span>${escapeHtml(x.id)}</span>`).join('')}</div>` : ''}
                 ${progresso}
                 ${acoes.length ? `<div class="ag-acoes">${acoes.join('')}</div>` : ''}
             </div>`;
@@ -6075,7 +6119,7 @@ Data: ${formatDate(reserve.date)}`);
             const hoje = localDateISO();
             const mine = document.getElementById('agendaMeus');
             const gest = document.getElementById('agendaPendentes');
-            if (userRole === 'professor') {
+            if (papelAtual() === 'professor') {
                 gest.style.display = 'none';
                 mine.style.display = '';
                 const meus = agenda.ags.filter(souDono).sort((x, y) => (y.data.localeCompare(x.data)));
