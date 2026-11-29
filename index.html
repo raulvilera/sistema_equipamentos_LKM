@@ -1104,6 +1104,57 @@
         .equipment-counters span { background: #ecf0f1; border-radius: 14px; padding: 4px 12px; }
         .equipment-counters strong { margin-left: 4px; }
         .obs-cell { max-width: 260px; font-size: 13px; color: #555; }
+        /* Agendamentos */
+        .agenda-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+        @media (max-width: 1000px) { .agenda-layout { grid-template-columns: 1fr; } }
+        .agenda-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .agenda-cal-head h3 { margin: 0; }
+        .ag-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+        .ag-dow { text-align: center; font-weight: 600; font-size: 13px; color: #7f8c8d; padding: 4px 0; }
+        .ag-day { min-height: 92px; background: #fff; border: 1px solid #e1e6ea; border-radius: 6px; padding: 4px; cursor: pointer; overflow: hidden; }
+        .ag-day:hover { border-color: #3498db; }
+        .ag-day.vazio { background: transparent; border: none; cursor: default; }
+        .ag-day.passado { background: #f7f8f9; }
+        .ag-day.hoje { border: 2px solid #3498db; }
+        .ag-day.sel { box-shadow: 0 0 0 3px rgba(52,152,219,.35); }
+        .ag-num { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+        .ag-chip { font-size: 11px; line-height: 1.3; background: #f4f6f8; border-left: 4px solid #999; border-radius: 3px; padding: 1px 4px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ag-chip.meu { background: #fff4e5; font-weight: 600; }
+        .ag-mais { font-size: 11px; color: #7f8c8d; }
+        .ag-legenda { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; margin: 8px 0 15px; }
+        .ag-legenda span { border-left: 4px solid; padding-left: 5px; }
+        .agenda-dia h4 { margin: 0 0 8px; }
+        .ag-dica { color: #7f8c8d; font-size: 14px; padding: 6px 0; }
+        .agenda-form { background: #f8f9fa; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
+        .agenda-form h3 { margin: 0 0 12px; font-size: 17px; }
+        .ag-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .ag-aulas { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
+        .aula-chk { display: flex; justify-content: center; align-items: center; font-size: 14px; font-weight: 600; background: #fff; border: 1px solid #ccd; border-radius: 6px; padding: 7px 0; cursor: pointer; user-select: none; }
+        .aula-chk input { position: absolute; opacity: 0; pointer-events: none; }
+        .aula-chk:has(input:checked) { background: #3498db; color: #fff; border-color: #3498db; }
+        .ag-disp { font-size: 14px; margin: 0 0 12px; color: #555; }
+        .ag-disp.ok { color: #1e8449; }
+        .ag-disp.cheio { color: #c0392b; }
+        .agenda-lista h3 { font-size: 17px; margin: 0 0 10px; }
+        .ag-card { background: #fff; border: 1px solid #e1e6ea; border-left: 5px solid #999; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; }
+        .ag-card.meu { background: #fffaf2; }
+        .ag-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; margin-bottom: 3px; }
+        .ag-status { color: #fff; font-size: 12px; border-radius: 10px; padding: 1px 9px; white-space: nowrap; }
+        .ag-obs { color: #555; font-style: italic; margin-top: 3px; }
+        .ag-aparelhos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+        .ag-aparelhos span { font-family: monospace; font-size: 12px; background: #eaf2fb; border: 1px solid #b6d4f2; border-radius: 10px; padding: 1px 7px; }
+        .ag-prog { margin-top: 5px; }
+        .ag-acoes { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+        .sep-panel { border: 2px solid #2980b9; background: #eef6ff; border-radius: 8px; padding: 15px; margin-bottom: 20px; }
+        .sep-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 10px; }
+        .sep-titulo { font-size: 18px; }
+        .sep-item button { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 12px; padding: 0 0 0 4px; }
+        .sep-retirada { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 12px; }
+        .sep-retirada label { font-size: 13px; font-weight: 600; }
+        .sep-retirada select { min-width: 220px; margin-top: 4px; }
+        /* Professor só vê a aba Agendamentos */
+        body.modo-professor .nav-tab:not([data-prof]) { display: none; }
+        body.modo-professor #syncStatus { display: none; }
         .sync-status { font-size: 13px; padding: 4px 10px; border-radius: 14px; margin-right: 8px; white-space: nowrap; }
         .sync-status:empty { display: none; }
         .sync-status.ok { background: rgba(39,174,96,.2); }
@@ -1129,6 +1180,34 @@
             </div>
             <p id="loginError" style="color:#c0392b; margin-top:15px; display:none;"></p>
             <p style="margin-top:15px;"><a href="#" onclick="resetPassword(); return false;">Esqueci minha senha</a></p>
+            <p style="margin-top:10px; padding-top:12px; border-top:1px solid #eee;">
+                Professor(a), primeiro acesso? <a href="#" onclick="openSignup(); return false;"><strong>Criar minha senha</strong></a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Primeiro acesso do professor -->
+    <div id="signupModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; align-items:center; justify-content:center;">
+        <div class="card" style="max-width:440px; width:90%; text-align:center;">
+            <h3 style="margin-bottom:8px; color: var(--primary-color);">Primeiro acesso</h3>
+            <p style="font-size:14px; color:#555; margin-bottom:15px;">Use o seu e-mail institucional (@prof.educacao.sp.gov.br) e crie uma senha.</p>
+            <div class="form-group">
+                <label for="signupEmail">E-mail institucional</label>
+                <input type="email" id="signupEmail" class="form-control" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="signupPass">Crie uma senha (mínimo 8 caracteres)</label>
+                <input type="password" id="signupPass" class="form-control" autocomplete="new-password">
+            </div>
+            <div class="form-group">
+                <label for="signupPass2">Repita a senha</label>
+                <input type="password" id="signupPass2" class="form-control" autocomplete="new-password" onkeydown="if(event.key==='Enter') firstAccess()">
+            </div>
+            <div class="btn-group" style="justify-content:center;">
+                <button id="signupBtn" class="btn btn-primary" onclick="firstAccess()">Criar senha e entrar</button>
+                <button class="btn btn-secondary" onclick="closeSignup()">Cancelar</button>
+            </div>
+            <p id="signupMsg" style="margin-top:12px; font-size:14px;"></p>
         </div>
     </div>
 
@@ -1177,11 +1256,8 @@
                 <div class="nav-tab" onclick="openTab('register')">
                     <i class="fas fa-cubes"></i> Cadastro
                 </div>
-                <div class="nav-tab" onclick="openTab('reservations')">
-                    <i class="fas fa-calendar-alt"></i> Reservas
-                </div>
-                <div class="nav-tab" onclick="openTab('reserve')">
-                    <i class="fas fa-bookmark"></i> RESERVA
+                <div class="nav-tab" data-prof="1" onclick="openTab('agenda')">
+                    <i class="fas fa-calendar-check"></i> Agendamentos
                 </div>
                 <div class="nav-tab" onclick="openTab('maintenance')">
                     <i class="fas fa-tools"></i> MANUTENÇÃO
@@ -1194,6 +1270,87 @@
                 </div>
                 <div class="nav-tab" onclick="openTab('history')">
                     <i class="fas fa-history"></i> Histórico
+                </div>
+            </div>
+
+            <!-- Agendamentos -->
+            <div id="agenda" class="tab-content">
+                <h2 class="form-title"><i class="fas fa-calendar-check"></i> Agendamentos de Aparelhos</h2>
+                <div id="agendaAviso" class="scan-status error"></div>
+
+                <div id="separacaoPanel" class="sep-panel" style="display:none"></div>
+
+                <div class="agenda-layout">
+                    <div class="agenda-cal">
+                        <div class="agenda-cal-head">
+                            <button class="btn btn-secondary btn-sm" onclick="agendaMes(-1)" title="Mês anterior">‹ Anterior</button>
+                            <h3 id="agendaMesTitulo"></h3>
+                            <button class="btn btn-secondary btn-sm" onclick="agendaMes(1)" title="Próximo mês">Próximo ›</button>
+                        </div>
+                        <div id="agendaCalendar" class="ag-grid"></div>
+                        <div class="ag-legenda">
+                            <span style="border-color:#e67e22">Solicitado</span>
+                            <span style="border-color:#2980b9">Separado</span>
+                            <span style="border-color:#8e44ad">Retirado</span>
+                            <span style="border-color:#27ae60">Concluído</span>
+                        </div>
+                        <div id="agendaDia" class="agenda-dia"></div>
+                    </div>
+
+                    <div class="agenda-side">
+                        <div class="agenda-form">
+                            <h3><i class="fas fa-plus-circle"></i> Novo agendamento</h3>
+                            <div class="form-group" id="ag_professor_box" style="display:none">
+                                <label for="ag_professor">Professor</label>
+                                <select id="ag_professor" class="form-control"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="ag_data">Data</label>
+                                <input type="date" id="ag_data" class="form-control" onchange="irParaData(this.value); renderAgenda(); updateAgendaDisponivel()">
+                            </div>
+                            <div class="form-group">
+                                <label for="ag_turma">Turma</label>
+                                <select id="ag_turma" class="form-control" onchange="onAgendaTurma()"><option value="">Selecione a turma</option></select>
+                            </div>
+                            <div class="ag-linha">
+                                <div class="form-group">
+                                    <label for="ag_periodo">Período</label>
+                                    <select id="ag_periodo" class="form-control" onchange="updateAgendaDisponivel()">
+                                        <option>Manhã</option><option>Tarde</option><option>Noite</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="ag_sala">Sala</label>
+                                    <input type="text" id="ag_sala" class="form-control">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Aulas</label>
+                                <div id="ag_aulas" class="ag-aulas"></div>
+                            </div>
+                            <div class="ag-linha">
+                                <div class="form-group">
+                                    <label for="ag_tipo">Aparelho</label>
+                                    <select id="ag_tipo" class="form-control" onchange="updateAgendaDisponivel()"></select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="ag_quantidade">Quantidade</label>
+                                    <input type="number" id="ag_quantidade" class="form-control" min="1" value="1">
+                                </div>
+                            </div>
+                            <div id="ag_disponivel" class="ag-disp">Escolha data, aulas e aparelho para ver quantos estão livres.</div>
+                            <div class="form-group">
+                                <label for="ag_obs">Observação (opcional)</label>
+                                <input type="text" id="ag_obs" class="form-control" placeholder="Ex.: atividade de pesquisa, precisa de fones">
+                            </div>
+                            <button id="ag_salvar" class="btn btn-success" style="width:100%" onclick="salvarAgendamento()">
+                                <i class="fas fa-calendar-plus"></i> Agendar
+                            </button>
+                            <div id="ag_msg" class="scan-status"></div>
+                        </div>
+                        <div id="agendaMeus" class="agenda-lista"></div>
+                        <div id="agendaPendentes" class="agenda-lista"></div>
+                    </div>
                 </div>
             </div>
 
@@ -2816,9 +2973,12 @@
                 document.getElementById('mainSystem').style.display = 'block';
                 document.getElementById('currentUser').textContent = user.email;
                 updateDashboard();
-                startCloudSync();
+                aplicarPerfil(user);
             } else {
                 stopCloudSync();
+                stopAgenda();
+                userRole = null;
+                document.body.classList.remove('modo-professor');
                 currentUser = null;
                 document.getElementById('mainSystem').style.display = 'none';
                 document.getElementById('loginScreen').style.display = 'block';
@@ -2931,6 +3091,9 @@
                 updateDashboard();
             } else if (tabId === 'register') {
                 loadEquipmentTable();
+            } else if (tabId === 'agenda') {
+                renderAgenda();
+                if (agenda.sepId) setTimeout(() => { const i = document.getElementById('sepScanInput'); if (i) i.focus(); }, 50);
             } else if (tabId === 'reservations') {
                 updateReservations();
             } else if (tabId === 'reserve') {
@@ -4526,6 +4689,12 @@ Data: ${formatDate(reserve.date)}`);
                     `${escapeHtml(eq.id)} — em uso, não adicionado`);
                 return;
             }
+            if (eq.status === 'Reservado') {
+                const ag = (agenda.ags || []).find(x => AG_ATIVOS.includes(x.status) && (x.aparelhos || []).some(y => codeKey(y.id) === codeKey(eq.id)));
+                scanFeedback('error', `<strong>${escapeHtml(eq.id)}</strong> está RESERVADO${ag ? ` para <strong>${escapeHtml(ag.professor_nome)}</strong> (${formatDate(ag.data)}, ${escapeHtml(ag.turma)})` : ''}. Use "Registrar retirada" no agendamento (aba Agendamentos).`,
+                    `${escapeHtml(eq.id)} — reservado`);
+                return;
+            }
             if (eq.status === 'Manutenção' || eq.status === 'Com avarias' || eq.status === 'Desuso') {
                 scanFeedback('error', `<strong>${escapeHtml(eq.id)}</strong> está com status "${escapeHtml(eq.status)}" e não pode ser retirado.`,
                     `${escapeHtml(eq.id)} — ${escapeHtml(eq.status)}`);
@@ -4568,6 +4737,10 @@ Data: ${formatDate(reserve.date)}`);
         function scanReturn(found) {
             const { type, eq } = found;
             const registro = findOpenRegistroFor(eq.id);
+            if (!registro && eq.status === 'Reservado') {
+                scanFeedback('warn', `<strong>${escapeHtml(eq.id)}</strong> não foi retirado: está reservado para um agendamento.`, `${escapeHtml(eq.id)} — reservado, sem retirada`);
+                return;
+            }
             if (!registro) {
                 if (eq.status === 'Em uso') eq.status = 'Disponível';
                 persistData();
@@ -4601,6 +4774,7 @@ Data: ${formatDate(reserve.date)}`);
                 registro.returnDate = localDateISO();
                 registro.returnTime = localTimeHM();
                 registro.status = 'Entregue';
+                try { concluirAgendamentoDoRegistro(registro.id).catch(e => console.warn(e)); } catch (e) {}
             }
             return { total, devolvidos, concluido, faltam: registro.equipment.filter(it => !it.returned).map(it => it.id) };
         }
@@ -4862,6 +5036,12 @@ Data: ${formatDate(reserve.date)}`);
                 const ok = isScannerSpeed(n, firstAt, lastAt);
                 buffer = '';
                 if (!ok) return false;
+                if (userRole === 'professor') return false;
+                if (document.getElementById('agenda').classList.contains('active')) {
+                    if (agenda.sepId) { handleSepScan(code); return true; }
+                    beep('warn');
+                    return true;
+                }
                 if (document.getElementById('register').classList.contains('active')) {
                     handleCadastroScan(code);
                     return true;
@@ -5486,6 +5666,620 @@ Data: ${formatDate(reserve.date)}`);
             const chaves = new Set(ids.map(codeKey));
             const itens = allEquipmentUnique().filter(x => chaves.has(codeKey(x.eq.id)));
             openLabelsWindow(itens, ids.length === 1 ? ids[0] : itens.length + ' aparelhos');
+        }
+
+        // =====================================================================
+        //  AGENDAMENTOS — professor agenda; gestor separa pelo QR Code e entrega
+        // =====================================================================
+        let userRole = null;            // 'gestor' | 'professor'
+        let userNome = '';
+        let agendaStarted = false;
+        let agendaChannel = null, agendaReloadTimer = null;
+        const agenda = {
+            ags: [], profs: [], meusRegistros: [],
+            month: new Date().getMonth(), year: new Date().getFullYear(),
+            selDate: null, sepId: null
+        };
+        const AG_STATUS_COR = { 'Solicitado': '#e67e22', 'Separado': '#2980b9', 'Retirado': '#8e44ad', 'Concluído': '#27ae60', 'Cancelado': '#95a5a6' };
+        const AG_ATIVOS = ['Solicitado', 'Separado', 'Retirado'];
+
+        // ---------- Perfil (gestor x professor) ----------
+        async function aplicarPerfil(user) {
+            let perfil = null, falhou = false;
+            try {
+                const { data, error } = await sb.rpc('meu_perfil');
+                if (error) falhou = true; else perfil = data;
+            } catch (e) { falhou = true; }
+
+            if (!falhou && perfil && !perfil.papel) {
+                alert('Seu e-mail (' + user.email + ') não tem acesso a este sistema. Fale com a gestão.');
+                sb.auth.signOut();
+                return;
+            }
+            userRole = (!falhou && perfil && perfil.papel === 'professor') ? 'professor' : 'gestor';
+            userNome = (perfil && perfil.nome) || user.email;
+            document.body.classList.toggle('modo-professor', userRole === 'professor');
+            document.getElementById('currentUser').textContent = userRole === 'professor' ? userNome : user.email;
+
+            if (userRole === 'gestor') {
+                startCloudSync();
+            } else {
+                stopCloudSync();
+                openTab('agenda');
+            }
+            startAgenda();
+        }
+
+        // ---------- Primeiro acesso do professor ----------
+        function openSignup() {
+            document.getElementById('signupEmail').value = document.getElementById('loginEmail').value.trim();
+            document.getElementById('signupPass').value = '';
+            document.getElementById('signupPass2').value = '';
+            document.getElementById('signupMsg').textContent = '';
+            document.getElementById('signupModal').style.display = 'flex';
+            setTimeout(() => document.getElementById('signupEmail').focus(), 50);
+        }
+        function closeSignup() { document.getElementById('signupModal').style.display = 'none'; }
+
+        async function firstAccess() {
+            const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+            const p1 = document.getElementById('signupPass').value;
+            const p2 = document.getElementById('signupPass2').value;
+            const msg = document.getElementById('signupMsg');
+            const btn = document.getElementById('signupBtn');
+            msg.style.color = '#c0392b';
+            if (!email || !p1) { msg.textContent = 'Informe o e-mail institucional e a senha.'; return; }
+            if (p1.length < 8) { msg.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
+            if (p1 !== p2) { msg.textContent = 'As duas senhas não são iguais.'; return; }
+            btn.disabled = true; msg.style.color = '#555'; msg.textContent = 'Verificando…';
+            try {
+                const ok = await sb.rpc('email_autorizado', { p_email: email });
+                if (ok.error) throw ok.error;
+                if (!ok.data) {
+                    msg.style.color = '#c0392b';
+                    msg.textContent = 'Este e-mail não está na lista de professores da escola. Use o e-mail @prof.educacao.sp.gov.br ou fale com a gestão.';
+                    return;
+                }
+                const r = await sb.auth.signUp({ email, password: p1 });
+                if (r.error) {
+                    msg.style.color = '#c0392b';
+                    msg.textContent = /registered|already/i.test(r.error.message)
+                        ? 'Você já criou sua senha. Use "Entrar" ou "Esqueci minha senha".'
+                        : 'Não foi possível criar a senha: ' + r.error.message;
+                    return;
+                }
+                if (r.data && r.data.session) {
+                    closeSignup();   // já entra no sistema
+                } else {
+                    msg.style.color = '#b9770e';
+                    msg.textContent = 'Senha criada, mas o sistema pediu confirmação por e-mail. Avise a gestão para desligar a confirmação de e-mail no Supabase.';
+                }
+            } catch (e) {
+                msg.style.color = '#c0392b';
+                msg.textContent = 'Sem conexão com o servidor. Tente de novo.';
+            } finally { btn.disabled = false; }
+        }
+
+        // ---------- Utilitários ----------
+        function periodoDaTurma(turma) {
+            const t = String(turma || '').toUpperCase();
+            if (/NOITE/.test(t)) return 'Noite';
+            if (/TARDE/.test(t)) return 'Tarde';
+            return 'Manhã';
+        }
+        function aulasTexto(aulas) {
+            const a = (aulas || []).map(Number).sort((x, y) => x - y);
+            if (!a.length) return '';
+            const partes = []; let ini = a[0], fim = a[0];
+            for (let i = 1; i <= a.length; i++) {
+                if (a[i] === fim + 1) { fim = a[i]; continue; }
+                partes.push(ini === fim ? `${ini}ª` : `${ini}ª–${fim}ª`);
+                ini = fim = a[i];
+            }
+            return partes.join(', ') + (a.length > 1 ? ' aulas' : ' aula');
+        }
+        function primeiroNome(nome) {
+            const p = String(nome || '').split(/\s+/);
+            return p.length > 1 ? p[0] + ' ' + p[1][0] + '.' : p[0];
+        }
+        function turmaCurta(turma) {
+            return String(turma || '').replace(/\s+(MANHA|MANHÃ|TARDE|NOITE)$/i, '')
+                .replace(/[°º]\s*ANO\s*/i, 'º ').replace(/ª\s*S[EÉ]RIE\s*/i, 'ª S ');
+        }
+        function capacidade(tipo) {
+            let n = 0;
+            forEachEquipmentUnique((t, eq) => { if (t === tipo && !['Com avarias', 'Manutenção', 'Desuso'].includes(eq.status)) n++; });
+            return n;
+        }
+        function forEachEquipmentUnique(fn) {
+            const vistos = new Set();
+            forEachEquipment((t, eq) => { const k = codeKey(eq.id); if (!vistos.has(k)) { vistos.add(k); fn(t, eq); } });
+        }
+        function ocupados(data, periodo, tipo, aulas, ignorarId) {
+            return agenda.ags.filter(a => a.id !== ignorarId && a.data === data && a.periodo === periodo && a.tipo === tipo
+                && AG_ATIVOS.includes(a.status) && (a.aulas || []).some(x => aulas.includes(Number(x))))
+                .reduce((s, a) => s + a.quantidade, 0);
+        }
+        function souDono(a) { return currentUser && String(a.professor_email).toLowerCase() === String(currentUser.email).toLowerCase(); }
+
+        // ---------- Carga e tempo real ----------
+        async function startAgenda() {
+            if (agendaStarted) { await loadAgenda(); return; }
+            agendaStarted = true;
+            initAgendaForm();
+            await loadAgenda();
+            try {
+                agendaChannel = sb.channel('lkm-agenda')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'agendamentos' }, scheduleAgendaReload)
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'aparelhos' }, scheduleAgendaReload)
+                    .subscribe();
+            } catch (e) { console.warn(e); }
+        }
+        function stopAgenda() {
+            agendaStarted = false;
+            if (agendaChannel) { try { sb.removeChannel(agendaChannel); } catch (e) {} agendaChannel = null; }
+        }
+        function scheduleAgendaReload() {
+            clearTimeout(agendaReloadTimer);
+            agendaReloadTimer = setTimeout(() => { if (!sepBusy) loadAgenda(); else scheduleAgendaReload(); }, 700);
+        }
+
+        async function loadAgenda() {
+            const desde = new Date(); desde.setDate(desde.getDate() - 60);
+            const desdeISO = desde.getFullYear() + '-' + String(desde.getMonth() + 1).padStart(2, '0') + '-' + String(desde.getDate()).padStart(2, '0');
+            try {
+                const pedidos = [sb.from('agendamentos').select('*').gte('data', desdeISO).order('data', { ascending: true })];
+                if (userRole === 'professor') {
+                    pedidos.push(sb.from('aparelhos').select('id,tipo,serial,status,local,data_registro,observacoes'));
+                    pedidos.push(sb.from('registros').select('id,equipamentos,qtd_devolvida,data_entrega'));
+                } else {
+                    pedidos.push(sb.from('professores').select('email,nome').order('nome'));
+                }
+                const [ag, b, c] = await Promise.all(pedidos);
+                if (ag.error) throw ag.error;
+                agenda.ags = (ag.data || []).map(a => ({ ...a, aulas: (a.aulas || []).map(Number), aparelhos: Array.isArray(a.aparelhos) ? a.aparelhos : [] }));
+                if (userRole === 'professor') {
+                    if (b && !b.error) applyAparelhos(b.data || []);
+                    if (c && !c.error) agenda.meusRegistros = c.data || [];
+                } else if (b && !b.error) {
+                    agenda.profs = b.data || [];
+                }
+            } catch (e) {
+                console.error('Erro ao carregar agendamentos:', e);
+                const el = document.getElementById('agendaAviso');
+                if (el) el.textContent = 'Sem conexão com o banco. Os agendamentos não puderam ser carregados.';
+                return;
+            }
+            const el = document.getElementById('agendaAviso'); if (el) el.textContent = '';
+            renderAgenda();
+        }
+
+        // ---------- Formulário ----------
+        function initAgendaForm() {
+            const turma = document.getElementById('ag_turma');
+            const fonte = document.getElementById('studentClass');
+            if (fonte && turma && turma.options.length <= 1) turma.innerHTML = fonte.innerHTML;
+            const aulas = document.getElementById('ag_aulas');
+            if (aulas && !aulas.children.length) {
+                aulas.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n =>
+                    `<label class="aula-chk"><input type="checkbox" value="${n}" onchange="updateAgendaDisponivel()"> ${n}ª</label>`).join('');
+            }
+            document.getElementById('ag_data').min = localDateISO();
+        }
+
+        function fillAgendaSelects() {
+            const tipoSel = document.getElementById('ag_tipo');
+            const atual = tipoSel.value;
+            const tipos = [];
+            forEachEquipmentUnique(t => { if (!tipos.includes(t)) tipos.push(t); });
+            tipoSel.innerHTML = '<option value="">Selecione…</option>' + tipos.filter(t => capacidade(t) > 0)
+                .map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)} (${capacidade(t)} no total)</option>`).join('');
+            if (atual) tipoSel.value = atual;
+
+            const prof = document.getElementById('ag_professor_box');
+            if (userRole === 'gestor') {
+                prof.style.display = '';
+                const sel = document.getElementById('ag_professor');
+                const atualP = sel.value;
+                sel.innerHTML = '<option value="">Selecione o professor…</option>' +
+                    agenda.profs.map(p => `<option value="${escapeHtml(p.email)}">${escapeHtml(p.nome)}</option>`).join('');
+                if (atualP) sel.value = atualP;
+            } else {
+                prof.style.display = 'none';
+            }
+        }
+
+        function onAgendaTurma() {
+            const turma = document.getElementById('ag_turma').value;
+            document.getElementById('ag_periodo').value = periodoDaTurma(turma);
+            document.getElementById('ag_sala').value = (typeof salasPorTurmaPeriodo !== 'undefined' && salasPorTurmaPeriodo[turma]) || '';
+            updateAgendaDisponivel();
+        }
+
+        function aulasMarcadas() {
+            return Array.from(document.querySelectorAll('#ag_aulas input:checked')).map(i => Number(i.value));
+        }
+
+        function updateAgendaDisponivel() {
+            const el = document.getElementById('ag_disponivel');
+            const data = document.getElementById('ag_data').value;
+            const periodo = document.getElementById('ag_periodo').value;
+            const tipo = document.getElementById('ag_tipo').value;
+            const aulas = aulasMarcadas();
+            if (!data || !tipo || !aulas.length) { el.textContent = 'Escolha data, aulas e aparelho para ver quantos estão livres.'; el.className = 'ag-disp'; return; }
+            const total = capacidade(tipo);
+            const livres = Math.max(0, total - ocupados(data, periodo, tipo, aulas));
+            el.innerHTML = `<strong>${livres}</strong> de ${total} ${escapeHtml(tipo)} livres nessas aulas`;
+            el.className = 'ag-disp ' + (livres ? 'ok' : 'cheio');
+            document.getElementById('ag_quantidade').max = livres || 1;
+        }
+
+        async function salvarAgendamento() {
+            const msg = document.getElementById('ag_msg');
+            const btn = document.getElementById('ag_salvar');
+            const data = document.getElementById('ag_data').value;
+            const turma = document.getElementById('ag_turma').value;
+            const periodo = document.getElementById('ag_periodo').value;
+            const sala = document.getElementById('ag_sala').value;
+            const tipo = document.getElementById('ag_tipo').value;
+            const quantidade = parseInt(document.getElementById('ag_quantidade').value, 10);
+            const obs = document.getElementById('ag_obs').value.trim();
+            const aulas = aulasMarcadas();
+            msg.className = 'scan-status error';
+            let professor_email, professor_nome;
+            if (userRole === 'gestor') {
+                const sel = document.getElementById('ag_professor');
+                professor_email = sel.value;
+                professor_nome = sel.value ? sel.options[sel.selectedIndex].text : '';
+                if (!professor_email) { msg.textContent = 'Escolha o professor.'; return; }
+            } else {
+                professor_email = String(currentUser.email).toLowerCase();
+                professor_nome = userNome;
+            }
+            if (!data || !turma || !tipo || !aulas.length || !quantidade) { msg.textContent = 'Preencha data, turma, aulas, aparelho e quantidade.'; return; }
+            if (data < localDateISO()) { msg.textContent = 'A data já passou.'; return; }
+            const livres = capacidade(tipo) - ocupados(data, periodo, tipo, aulas);
+            if (quantidade > livres) { msg.textContent = `Só há ${Math.max(0, livres)} ${tipo} livres nessas aulas.`; return; }
+
+            btn.disabled = true; msg.className = 'scan-status'; msg.textContent = 'Salvando…';
+            const { error } = await sb.from('agendamentos').insert({
+                professor_email, professor_nome, data, periodo, aulas, turma, sala: sala || null, tipo, quantidade, observacao: obs || null
+            });
+            btn.disabled = false;
+            if (error) {
+                msg.className = 'scan-status error';
+                msg.textContent = /CAPACIDADE:/.test(error.message)
+                    ? 'Não há aparelhos suficientes: ' + error.message.replace(/^.*CAPACIDADE:\s*/, '')
+                    : 'Não foi possível agendar: ' + error.message;
+                return;
+            }
+            msg.className = 'scan-status ok';
+            msg.textContent = `Agendado: ${quantidade} ${tipo} para ${formatDate(data)} (${aulasTexto(aulas)}).`;
+            document.querySelectorAll('#ag_aulas input').forEach(i => { i.checked = false; });
+            document.getElementById('ag_obs').value = '';
+            irParaData(data);
+            await loadAgenda();
+        }
+
+        // Leva o calendário para o mês da data e a destaca
+        function irParaData(data) {
+            if (!data) return;
+            const d = new Date(data + 'T12:00');
+            agenda.selDate = data; agenda.month = d.getMonth(); agenda.year = d.getFullYear();
+        }
+
+        async function cancelarAgendamento(id) {
+            const a = agenda.ags.find(x => x.id === id);
+            if (!a || !confirm(`Cancelar o agendamento de ${a.quantidade} ${a.tipo} em ${formatDate(a.data)} (${a.turma})?`)) return;
+            const { error } = await sb.rpc('cancelar_agendamento', { p_id: id });
+            if (error) { alert('Não foi possível cancelar: ' + error.message); return; }
+            // aparelhos reservados voltam a ficar disponíveis
+            (a.aparelhos || []).forEach(x => { const f = findEquipmentById(x.id); if (f && f.eq.status === 'Reservado') { f.eq.status = 'Disponível'; syncedStatus.set(f.eq.id, 'Disponível'); } });
+            if (agenda.sepId === id) fecharSeparacao();
+            await loadAgenda();
+        }
+
+        // ---------- Calendário ----------
+        function agendaMes(delta) {
+            agenda.month += delta;
+            if (agenda.month < 0) { agenda.month = 11; agenda.year--; }
+            if (agenda.month > 11) { agenda.month = 0; agenda.year++; }
+            renderAgenda();
+        }
+        function selecionarDia(data) {
+            agenda.selDate = data;
+            if (data >= localDateISO()) { document.getElementById('ag_data').value = data; updateAgendaDisponivel(); }
+            renderAgenda();
+        }
+
+        function renderAgenda() {
+            if (!document.getElementById('agendaCalendar')) return;
+            fillAgendaSelects();
+            const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            document.getElementById('agendaMesTitulo').textContent = meses[agenda.month] + ' ' + agenda.year;
+            const hoje = localDateISO();
+            const primeiro = new Date(agenda.year, agenda.month, 1).getDay();
+            const dias = new Date(agenda.year, agenda.month + 1, 0).getDate();
+            let html = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => `<div class="ag-dow">${d}</div>`).join('');
+            for (let i = 0; i < primeiro; i++) html += '<div class="ag-day vazio"></div>';
+            for (let d = 1; d <= dias; d++) {
+                const iso = `${agenda.year}-${String(agenda.month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const doDia = agenda.ags.filter(a => a.data === iso && a.status !== 'Cancelado')
+                    .sort((x, y) => x.periodo.localeCompare(y.periodo) || (x.aulas[0] - y.aulas[0]));
+                const chips = doDia.slice(0, 4).map(a => `<div class="ag-chip ${souDono(a) ? 'meu' : ''}" style="border-left-color:${AG_STATUS_COR[a.status]}" title="${escapeHtml(a.professor_nome)} — ${escapeHtml(a.turma)} — ${a.quantidade} ${escapeHtml(a.tipo)} — ${escapeHtml(a.periodo)}, ${aulasTexto(a.aulas)} — ${a.status}">${escapeHtml(primeiroNome(a.professor_nome))} · ${escapeHtml(turmaCurta(a.turma))} · ${a.quantidade}</div>`).join('');
+                const mais = doDia.length > 4 ? `<div class="ag-mais">+${doDia.length - 4}</div>` : '';
+                html += `<div class="ag-day ${iso === hoje ? 'hoje' : ''} ${iso === agenda.selDate ? 'sel' : ''} ${iso < hoje ? 'passado' : ''}" onclick="selecionarDia('${iso}')">
+                    <div class="ag-num">${d}</div>${chips}${mais}</div>`;
+            }
+            document.getElementById('agendaCalendar').innerHTML = html;
+            renderAgendaDia();
+            renderAgendaListas();
+            if (agenda.sepId) renderSeparacao();
+        }
+
+        function cardAgendamento(a, opts) {
+            const cor = AG_STATUS_COR[a.status];
+            const sep = (a.aparelhos || []);
+            let progresso = '';
+            if (a.status === 'Retirado' || a.status === 'Concluído') {
+                const reg = (registros || []).find(r => r.id === a.registro_id) || (agenda.meusRegistros || []).find(r => Number(r.id) === a.registro_id);
+                if (reg) {
+                    const itens = reg.equipment || reg.equipamentos || [];
+                    const dev = itens.filter(it => it.returned).length;
+                    progresso = `<div class="ag-prog">Devolvidos: <strong>${dev} de ${itens.length}</strong></div>`;
+                }
+            }
+            const acoes = [];
+            if (userRole === 'gestor' && (a.status === 'Solicitado' || a.status === 'Separado') && a.data >= localDateISO()) {
+                acoes.push(`<button class="btn btn-primary btn-sm" onclick="abrirSeparacao(${a.id})"><i class="fas fa-barcode"></i> Separar aparelhos</button>`);
+            }
+            if ((a.status === 'Solicitado' || a.status === 'Separado') && (userRole === 'gestor' || souDono(a))) {
+                acoes.push(`<button class="btn btn-secondary btn-sm" onclick="cancelarAgendamento(${a.id})">Cancelar</button>`);
+            }
+            return `<div class="ag-card ${souDono(a) ? 'meu' : ''}" style="border-left-color:${cor}">
+                <div class="ag-card-top">
+                    <strong>${escapeHtml(a.professor_nome)}</strong>
+                    <span class="ag-status" style="background:${cor}">${a.status}</span>
+                </div>
+                <div>${opts && opts.comData ? `<strong>${formatDate(a.data)}</strong> · ` : ''}${escapeHtml(a.periodo)}, ${aulasTexto(a.aulas)} · ${escapeHtml(a.turma)}${a.sala ? ' · ' + escapeHtml(a.sala) : ''}</div>
+                <div><strong>${a.quantidade} ${escapeHtml(a.tipo)}</strong>${sep.length ? ` · separados: ${sep.length}/${a.quantidade}` : ''}</div>
+                ${a.observacao ? `<div class="ag-obs">${escapeHtml(a.observacao)}</div>` : ''}
+                ${sep.length && (userRole === 'gestor' || souDono(a)) ? `<div class="ag-aparelhos">${sep.map(x => `<span>${escapeHtml(x.id)}</span>`).join('')}</div>` : ''}
+                ${progresso}
+                ${acoes.length ? `<div class="ag-acoes">${acoes.join('')}</div>` : ''}
+            </div>`;
+        }
+
+        function renderAgendaDia() {
+            const el = document.getElementById('agendaDia');
+            if (!agenda.selDate) { el.innerHTML = '<div class="ag-dica">Clique num dia do calendário para ver os agendamentos e agendar.</div>'; return; }
+            const doDia = agenda.ags.filter(a => a.data === agenda.selDate && a.status !== 'Cancelado')
+                .sort((x, y) => x.periodo.localeCompare(y.periodo) || (x.aulas[0] - y.aulas[0]));
+            el.innerHTML = `<h4>${formatDate(agenda.selDate)} — ${doDia.length ? doDia.length + ' agendamento(s)' : 'nenhum agendamento'}</h4>` +
+                doDia.map(a => cardAgendamento(a)).join('');
+        }
+
+        function renderAgendaListas() {
+            const hoje = localDateISO();
+            const mine = document.getElementById('agendaMeus');
+            const gest = document.getElementById('agendaPendentes');
+            if (userRole === 'professor') {
+                gest.style.display = 'none';
+                mine.style.display = '';
+                const meus = agenda.ags.filter(souDono).sort((x, y) => (y.data.localeCompare(x.data)));
+                const futuros = meus.filter(a => a.data >= hoje && a.status !== 'Cancelado').reverse();
+                const outros = meus.filter(a => !(a.data >= hoje && a.status !== 'Cancelado')).slice(0, 10);
+                mine.innerHTML = `<h3><i class="fas fa-user"></i> Meus agendamentos</h3>` +
+                    (futuros.length ? futuros.map(a => cardAgendamento(a, { comData: true })).join('') : '<div class="ag-dica">Você não tem agendamentos futuros.</div>') +
+                    (outros.length ? `<h4 style="margin-top:15px">Anteriores e cancelados</h4>${outros.map(a => cardAgendamento(a, { comData: true })).join('')}` : '');
+            } else {
+                mine.style.display = 'none';
+                gest.style.display = '';
+                const pend = agenda.ags.filter(a => a.data >= hoje && (a.status === 'Solicitado' || a.status === 'Separado'))
+                    .sort((x, y) => x.data.localeCompare(y.data) || x.periodo.localeCompare(y.periodo) || (x.aulas[0] - y.aulas[0]));
+                gest.innerHTML = `<h3><i class="fas fa-clipboard-check"></i> Para separar (${pend.length})</h3>` +
+                    (pend.length ? pend.map(a => cardAgendamento(a, { comData: true })).join('') : '<div class="ag-dica">Nenhum agendamento aguardando separação.</div>');
+            }
+        }
+
+        // ---------- Separação pelo leitor (gestor) ----------
+        let sepBusy = false;
+        let sepFila = Promise.resolve();
+
+        function abrirSeparacao(id) {
+            agenda.sepId = id;
+            const a = agenda.ags.find(x => x.id === id);
+            if (a) { agenda.selDate = a.data; const d = new Date(a.data + 'T12:00'); agenda.month = d.getMonth(); agenda.year = d.getFullYear(); }
+            renderAgenda();
+            const p = document.getElementById('separacaoPanel');
+            p.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setTimeout(() => { const i = document.getElementById('sepScanInput'); if (i) i.focus(); }, 300);
+        }
+        function fecharSeparacao() {
+            agenda.sepId = null;
+            const p = document.getElementById('separacaoPanel');
+            p.style.display = 'none'; p.innerHTML = '';
+        }
+
+        function renderSeparacao() {
+            const p = document.getElementById('separacaoPanel');
+            const a = agenda.ags.find(x => x.id === agenda.sepId);
+            if (!a || !(a.status === 'Solicitado' || a.status === 'Separado')) { fecharSeparacao(); return; }
+            const sep = a.aparelhos || [];
+            const pct = Math.round(sep.length * 100 / a.quantidade);
+            const focado = document.activeElement && document.activeElement.id === 'sepScanInput';
+            const codigos = Object.keys(registrantes).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)} (${escapeHtml(registrantes[c].split(' ')[0])})</option>`).join('');
+            const codigoAtual = (document.getElementById('sepRegistrante') || {}).value || localStorage.getItem('lkm_ultimo_registrante') || '';
+            p.style.display = '';
+            p.innerHTML = `
+                <div class="sep-head">
+                    <div>
+                        <div class="sep-titulo"><i class="fas fa-barcode"></i> Separar aparelhos para <strong>${escapeHtml(a.professor_nome)}</strong></div>
+                        <div class="return-meta">${formatDate(a.data)} · ${escapeHtml(a.periodo)}, ${aulasTexto(a.aulas)} · ${escapeHtml(a.turma)}${a.sala ? ' · ' + escapeHtml(a.sala) : ''} · <strong>${a.quantidade} ${escapeHtml(a.tipo)}</strong></div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="fecharSeparacao()">Fechar</button>
+                </div>
+                <input type="text" id="sepScanInput" class="form-control scan-input" autocomplete="off" spellcheck="false" placeholder="Leia o QR Code de cada ${escapeHtml(a.tipo)} para reservar…">
+                <div id="sepStatus" class="scan-status">${sep.length >= a.quantidade ? '✅ Quantidade completa. Na hora da retirada, clique em "Registrar retirada".' : 'Cada leitura reserva o aparelho para este professor.'}</div>
+                <div class="return-count">${sep.length} de ${a.quantidade} separados</div>
+                <div class="return-progress"><div style="width:${pct}%"></div></div>
+                <div class="return-items">${sep.map(x => `<span class="ok sep-item" style="text-decoration:none">${escapeHtml(x.id)} <button type="button" title="Tirar da reserva" onclick="removerSeparado('${escapeHtml(x.id).replace(/'/g, '&#39;')}')">✕</button></span>`).join('')}</div>
+                <div class="sep-retirada">
+                    <label>Código do registro
+                        <select id="sepRegistrante" class="form-control">${'<option value="">Selecione…</option>' + codigos}</select>
+                    </label>
+                    <button class="btn btn-success" onclick="registrarRetiradaAgendamento()" ${sep.length ? '' : 'disabled'}>
+                        <i class="fas fa-sign-out-alt"></i> Registrar retirada (${sep.length} aparelho${sep.length === 1 ? '' : 's'})
+                    </button>
+                </div>`;
+            if (codigoAtual) document.getElementById('sepRegistrante').value = codigoAtual;
+            attachSepInput();
+            if (focado || sepBusy) document.getElementById('sepScanInput').focus();
+        }
+
+        function sepFeedback(kind, html) {
+            const st = document.getElementById('sepStatus');
+            if (st) { st.className = 'scan-status ' + kind; st.innerHTML = html; }
+            beep(kind);
+        }
+
+        function attachSepInput() {
+            const input = document.getElementById('sepScanInput');
+            if (!input || input._ok) return;
+            input._ok = true;
+            let tFirst = 0, tLast = 0, n = 0, prev = 0, timer = null;
+            const processa = () => { clearTimeout(timer); const v = input.value.trim(); input.value = ''; prev = 0; n = 0; if (v) handleSepScan(v); };
+            input.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 'Tab') && input.value.trim()) { e.preventDefault(); processa(); } });
+            input.addEventListener('input', () => {
+                const now = performance.now(), len = input.value.length, add = len - prev; prev = len;
+                if (!len) { n = 0; return; }
+                if (add <= 0) return;
+                if (n === 0 || now - tLast > 300) { tFirst = now; n = 0; }
+                n += add; tLast = now;
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    if ((n >= SCAN_MIN_CHARS && tLast === tFirst) || (n >= SCAN_MIN_CHARS && (tLast - tFirst) / Math.max(1, n - 1) <= SCAN_MAX_MS_PER_CHAR)) {
+                        swallowEnterUntil = performance.now() + 600; processa();
+                    }
+                }, SCAN_IDLE_MS);
+            });
+        }
+
+        // As leituras entram numa fila para não disputarem a gravação
+        function handleSepScan(code) {
+            sepFila = sepFila.then(() => separarAparelho(code)).catch(e => console.error(e));
+        }
+
+        async function separarAparelho(code) {
+            const a = agenda.ags.find(x => x.id === agenda.sepId);
+            if (!a) return;
+            const found = findEquipmentByScan(code);
+            if (!found) { sepFeedback('error', `Código <strong>${escapeHtml(code)}</strong> não está cadastrado.`); return; }
+            const { type, eq } = found;
+            const sep = a.aparelhos || [];
+            if (sep.some(x => codeKey(x.id) === codeKey(eq.id))) { sepFeedback('warn', `<strong>${escapeHtml(eq.id)}</strong> já está separado para este agendamento.`); return; }
+            if (type !== a.tipo) { sepFeedback('error', `<strong>${escapeHtml(eq.id)}</strong> é ${escapeHtml(type)}; este agendamento é de ${escapeHtml(a.tipo)}.`); return; }
+            if (sep.length >= a.quantidade) { sepFeedback('warn', `A quantidade pedida (${a.quantidade}) já está completa.`); return; }
+            if (eq.status !== 'Disponível') {
+                const outro = agenda.ags.find(x => x.id !== a.id && (x.aparelhos || []).some(y => codeKey(y.id) === codeKey(eq.id)) && AG_ATIVOS.includes(x.status));
+                sepFeedback('error', `<strong>${escapeHtml(eq.id)}</strong> está "${escapeHtml(eq.status)}"${outro ? ` (reservado para ${escapeHtml(outro.professor_nome)} em ${formatDate(outro.data)})` : ''} e não pode ser separado.`);
+                return;
+            }
+            sepBusy = true;
+            try {
+                const novos = sep.concat([{ id: eq.id, type, serial: eq.serial || '' }]);
+                const r1 = await sb.from('aparelhos').update({ status: 'Reservado' }).eq('id', eq.id);
+                if (r1.error) throw r1.error;
+                const r2 = await sb.from('agendamentos').update({ aparelhos: novos, status: 'Separado' }).eq('id', a.id);
+                if (r2.error) {
+                    await sb.from('aparelhos').update({ status: 'Disponível' }).eq('id', eq.id);
+                    throw r2.error;
+                }
+                eq.status = 'Reservado'; syncedStatus.set(eq.id, 'Reservado');
+                a.aparelhos = novos; a.status = 'Separado';
+                renderAgenda();
+                sepFeedback('ok', `Separado: <strong>${escapeHtml(eq.id)}</strong> — ${novos.length} de ${a.quantidade}.${novos.length >= a.quantidade ? ' <strong>Quantidade completa!</strong>' : ''}`);
+            } catch (e) {
+                sepFeedback('error', 'Não foi possível gravar no banco: ' + escapeHtml(e.message || e));
+            } finally { sepBusy = false; }
+        }
+
+        async function removerSeparado(id) {
+            const a = agenda.ags.find(x => x.id === agenda.sepId);
+            if (!a) return;
+            const novos = (a.aparelhos || []).filter(x => codeKey(x.id) !== codeKey(id));
+            sepBusy = true;
+            try {
+                const r = await sb.from('agendamentos').update({ aparelhos: novos, status: novos.length ? 'Separado' : 'Solicitado' }).eq('id', a.id);
+                if (r.error) throw r.error;
+                await sb.from('aparelhos').update({ status: 'Disponível' }).eq('id', id).eq('status', 'Reservado');
+                const f = findEquipmentById(id);
+                if (f && f.eq.status === 'Reservado') { f.eq.status = 'Disponível'; syncedStatus.set(f.eq.id, 'Disponível'); }
+                a.aparelhos = novos; a.status = novos.length ? 'Separado' : 'Solicitado';
+                renderAgenda();
+                sepFeedback('warn', `<strong>${escapeHtml(id)}</strong> saiu da reserva.`);
+            } catch (e) { sepFeedback('error', 'Não foi possível gravar: ' + escapeHtml(e.message || e)); }
+            finally { sepBusy = false; }
+        }
+
+        // Transforma o agendamento separado numa retirada (registro + termo)
+        async function registrarRetiradaAgendamento() {
+            const a = agenda.ags.find(x => x.id === agenda.sepId);
+            if (!a) return;
+            const sep = a.aparelhos || [];
+            const codigo = document.getElementById('sepRegistrante').value;
+            if (!codigo) { sepFeedback('error', 'Escolha o código do registro (quem está entregando).'); return; }
+            if (sep.length < a.quantidade && !confirm(`Foram separados ${sep.length} de ${a.quantidade}. Registrar a retirada com ${sep.length}?`)) return;
+            localStorage.setItem('lkm_ultimo_registrante', codigo);
+
+            const registro = {
+                id: Date.now(),
+                teacherName: a.professor_nome,
+                teacherEmail: a.professor_email,
+                studentClass: a.turma,
+                room: a.sala || '',
+                withdrawalDate: localDateISO(),
+                withdrawalTime: localTimeHM(),
+                returnDate: '', returnTime: '',
+                registrationCode: codigo,
+                registrant: registrantes[codigo] || '',
+                observation: `Agendamento de ${formatDate(a.data)} (${a.periodo}, ${aulasTexto(a.aulas)})` + (a.observacao ? ' — ' + a.observacao : ''),
+                equipment: sep.map(x => ({ type: x.type || a.tipo, id: x.id, serial: x.serial || '', quantity: 1, returned: false })),
+                timestamp: new Date().toISOString(),
+                status: 'Não entregue', partialReturn: false
+            };
+            sepBusy = true;
+            try {
+                const row = registroToRow(registro);
+                const r1 = await sb.from('registros').upsert(row);
+                if (r1.error) throw r1.error;
+                syncedReg.set(row.id, JSON.stringify(row));
+                const r2 = await sb.from('agendamentos').update({ status: 'Retirado', registro_id: registro.id }).eq('id', a.id);
+                if (r2.error) throw r2.error;
+                registros.push(registro);
+                sep.forEach(x => {
+                    const f = findEquipmentById(x.id);
+                    if (f) f.eq.status = 'Em uso';
+                    logMov('Retirada', x.id, registro, 'Agendamento');
+                });
+                a.status = 'Retirado'; a.registro_id = registro.id;
+                persistData();   // envia status "Em uso" e o histórico
+                fecharSeparacao();
+                renderAgenda();
+                // Mostra o termo pronto para assinatura
+                openTab('registration');
+                updateRegistrosTable();
+                showTermo(registro.id);
+            } catch (e) {
+                sepFeedback('error', 'Não foi possível registrar a retirada: ' + escapeHtml(e.message || e));
+            } finally { sepBusy = false; }
+        }
+
+        // Quando a devolução de uma retirada agendada termina, o agendamento vira "Concluído"
+        async function concluirAgendamentoDoRegistro(registroId) {
+            const a = agenda.ags.find(x => x.registro_id === registroId && x.status === 'Retirado');
+            const { error } = await sb.from('agendamentos').update({ status: 'Concluído' }).eq('registro_id', registroId).eq('status', 'Retirado');
+            if (!error && a) { a.status = 'Concluído'; renderAgenda(); }
         }
 
         // Funções para histórico
