@@ -60,3 +60,9 @@ alter publication supabase_realtime add table public.aparelhos, public.registros
 
 -- 29/11/2026: observações dos aparelhos (avarias etc.)
 alter table public.aparelhos add column if not exists observacoes text;
+
+-- 29/11/2026: histórico de avarias, manutenção e baixas
+alter table public.movimentacoes add column if not exists observacao text;
+alter table public.movimentacoes drop constraint if exists movimentacoes_acao_check;
+alter table public.movimentacoes add constraint movimentacoes_acao_check
+  check (acao in ('Retirada','Devolução','Avaria','Manutenção','Baixa','Liberado'));
