@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:v="urn:schemas-microsoft-com:vml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Seu acesso está quase pronto</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; padding:0; background:#0c1210; }
+  a { color:#f2c14e; }
+  @media (max-width:620px) {
+    .container { width:100% !important; }
+    .hero-td { height:200px !important; background-position:72% center !important; }
+    .hero-text { margin:18px !important; padding:16px 18px !important; max-width:230px !important; background:rgba(17,25,23,.86) !important; border-radius:10px !important; }
+    .hero-text h1 { font-size:22px !important; }
+    .hero-text p { font-size:13px !important; }
+    .pad { padding:26px 22px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#0c1210;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Confirme seu e-mail para agendar aparelhos para as suas turmas.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0c1210" style="background:#0c1210;">
+<tr><td align="center" style="padding:28px 12px;">
+
+  <table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#18221f;border:1px solid #2c3a36;border-radius:14px;overflow:hidden;">
+    <!-- Cabeçalho com a imagem dos equipamentos -->
+    <tr>
+      <td class="hero-td" background="https://raulvilera.github.io/sistema_equipamentos_LKM/email/cabecalho-equipamentos.jpg" bgcolor="#111917" height="220" valign="middle"
+          style="height:220px;background-color:#111917;background-image:url('https://raulvilera.github.io/sistema_equipamentos_LKM/email/cabecalho-equipamentos.jpg');background-size:cover;background-position:right center;background-repeat:no-repeat;">
+        <!--[if gte mso 9]>
+        <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:600px;height:220px;">
+          <v:fill type="frame" src="https://raulvilera.github.io/sistema_equipamentos_LKM/email/cabecalho-equipamentos.jpg" color="#111917" />
+          <v:textbox inset="0,0,0,0">
+        <![endif]-->
+        <div class="hero-text" style="padding:34px 36px;max-width:250px;">
+          <p style="margin:0 0 10px;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:14px;line-height:1.4;color:#9db0a9;">Sistema de Gestão de Equipamentos</p>
+          <h1 style="margin:0;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:28px;line-height:1.2;font-weight:700;color:#e6ece8;">Seu acesso está quase pronto</h1>
+        </div>
+        <!--[if gte mso 9]></v:textbox></v:rect><![endif]-->
+      </td>
+    </tr>
+    <!-- Mensagem -->
+    <tr>
+      <td class="pad" style="padding:34px 36px 10px;font-family:'Atkinson Hyperlegible',Arial,sans-serif;color:#e6ece8;">
+        <p style="margin:0 0 14px;font-size:17px;line-height:1.55;">Olá, professor(a)!</p>
+        <p style="margin:0 0 26px;font-size:16px;line-height:1.6;color:#b9c7c2;">Você criou sua senha no Sistema de Gestão de Equipamentos da escola. Confirme o seu e-mail para começar a agendar Chromebooks, notebooks e tablets para as suas turmas.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+          <tr><td bgcolor="#f2c14e" style="border-radius:9px;background:#f2c14e;">
+            <a href="{{ .ConfirmationURL }}" target="_blank"
+               style="display:inline-block;padding:15px 28px;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:17px;font-weight:700;color:#1c1606;text-decoration:none;border-radius:9px;">Confirmar meu e-mail</a>
+          </td></tr>
+        </table>
+        <p style="margin:26px 0 0;font-size:14px;line-height:1.55;color:#9db0a9;">Depois de confirmar, entre no sistema com o seu e-mail institucional e a senha que você criou. Se não foi você que pediu este acesso, ignore esta mensagem.</p>
+      </td>
+    </tr>
+    <!-- Link alternativo -->
+    <tr>
+      <td class="pad" style="padding:18px 36px 30px;font-family:'Atkinson Hyperlegible',Arial,sans-serif;">
+        <p style="margin:0;font-size:13px;line-height:1.5;color:#6e817a;">Se o botão não abrir, copie e cole este endereço no navegador:<br>
+          <a href="{{ .ConfirmationURL }}" style="color:#f2c14e;word-break:break-all;">{{ .ConfirmationURL }}</a></p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:16px 36px;border-top:1px solid #2c3a36;font-family:'Atkinson Hyperlegible',Arial,sans-serif;font-size:13px;line-height:1.5;color:#6e817a;">
+        Mensagem enviada para {{ .Email }} pelo Sistema de Gestão de Equipamentos.<br>
+        <a href="https://raulvilera.github.io/sistema_equipamentos_LKM/" style="color:#9db0a9;">raulvilera.github.io/sistema_equipamentos_LKM</a>
+      </td>
+    </tr>
+  </table>
+
+</td></tr>
+</table>
+</body>
+</html>
