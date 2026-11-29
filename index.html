@@ -1943,15 +1943,20 @@
                         <table class="termo-table">
                             <thead>
                                 <tr>
+                                    <th>Nº</th>
                                     <th>Aparelho</th>
                                     <th>N° Identificação</th>
                                     <th>N° Série</th>
-                                    <th>Quantidade</th>
                                 </tr>
                             </thead>
                             <tbody id="termoEquipmentTable">
                                 <!-- Equipamentos serão inseridos aqui -->
                             </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="4" id="termoTotal" style="font-weight:bold;"></td>
+                                </tr>
+                            </tfoot>
                         </table>
                         
                         <div class="termo-info">
@@ -3990,9 +3995,9 @@ Data: ${formatDate(reserve.date)}`);
             document.getElementById('termoTeacherName').textContent = registro.teacherName;
             document.getElementById('termoClass').textContent = registro.studentClass;
             document.getElementById('termoClass2').textContent = registro.studentClass;
-            document.getElementById('termoWithdrawalDate').textContent = registro.withdrawalDate;
+            document.getElementById('termoWithdrawalDate').textContent = formatDate(registro.withdrawalDate);
             document.getElementById('termoWithdrawalTime').textContent = registro.withdrawalTime;
-            document.getElementById('termoReturnDate').textContent = registro.returnDate;
+            document.getElementById('termoReturnDate').textContent = formatDate(registro.returnDate);
             document.getElementById('termoReturnTime').textContent = registro.returnTime;
             document.getElementById('termoRegistrant').textContent = registro.registrant;
             document.getElementById('termoRegistrationCode').textContent = registro.registrationCode;
@@ -4001,16 +4006,28 @@ Data: ${formatDate(reserve.date)}`);
             const tableBody = document.getElementById('termoEquipmentTable');
             tableBody.innerHTML = '';
             
-            registro.equipment.forEach(eq => {
+            registro.equipment.forEach((eq, i) => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
-                    <td>${eq.type}</td>
-                    <td>${eq.id}</td>
-                    <td>${eq.serial}</td>
-                    <td>${eq.quantity}</td>
+                    <td>${i + 1}</td>
+                    <td>${escapeHtml(eq.type)}</td>
+                    <td>${escapeHtml(eq.id)}</td>
+                    <td>${escapeHtml(eq.serial)}</td>
                 `;
                 tableBody.appendChild(row);
             });
+
+            // Linha de total (só o total de aparelhos, com o resumo por tipo)
+            document.getElementById('termoTotal').textContent = termoTotalTexto(registro.equipment);
+        }
+
+        function termoTotalTexto(lista) {
+            const total = lista.reduce((s, eq) => s + (parseInt(eq.quantity) || 1), 0);
+            const porTipo = {};
+            lista.forEach(eq => { porTipo[eq.type] = (porTipo[eq.type] || 0) + (parseInt(eq.quantity) || 1); });
+            const tipos = Object.keys(porTipo);
+            const resumo = tipos.length > 1 ? ' (' + tipos.map(t => `${t}: ${porTipo[t]}`).join(' · ') + ')' : '';
+            return `TOTAL: ${total} aparelho${total === 1 ? '' : 's'}${resumo}`;
         }
         
         function generatePDF() {
@@ -4018,7 +4035,7 @@ Data: ${formatDate(reserve.date)}`);
             const doc = new jsPDF();
             
             // Título
-            doc.setFontSize(16);
+            doc.setFontSize(13);
             doc.text("TERMO DE RESPONSABILIDADE PELO USO E DEVOLUÇÃO DE APARELHOS", 105, 15, null, null, 'center');
             
             // Conteúdo
@@ -4026,8 +4043,8 @@ Data: ${formatDate(reserve.date)}`);
             doc.text(`Eu, ${document.getElementById('termoTeacherName').textContent}, professor(a) da turma ${document.getElementById('termoClass').textContent}, declaro estar ciente e de acordo com as responsabilidades quanto ao uso dos aparelhos listados abaixo, os quais foram retirados em perfeitas condições de funcionamento.`, 15, 30, { maxWidth: 180 });
             
             doc.text("Comprometo-me a:", 15, 50);
-            doc.text("- Zelar pelo bom uso dos aparelhos sob minha posse e dos meus alunos durante o período de utilização;", 20, 60);
-            doc.text("- Devolver todos os equipamentos nas mesmas condições em que foram entregues;", 20, 70);
+            doc.text("- Zelar pelo bom uso dos aparelhos sob minha posse e dos meus alunos durante o período de utilização;", 20, 58, { maxWidth: 175 });
+            doc.text("- Devolver todos os equipamentos nas mesmas condições em que foram entregues;", 20, 72, { maxWidth: 175 });
             
             doc.text("OBSERVAÇÃO: Comunicar imediatamente qualquer dano ou irregularidade ocorrida durante o uso.", 15, 85, { maxWidth: 180 });
             
@@ -4046,13 +4063,17 @@ Data: ${formatDate(reserve.date)}`);
             });
             
             doc.autoTable({
-                head: [['Aparelho', 'N° Identificação', 'N° Série', 'Quantidade']],
+                head: [['Nº', 'Aparelho', 'N° Identificação', 'N° Série']],
                 body: tableData,
-                startY: 95
+                foot: [[{ content: document.getElementById('termoTotal').textContent, colSpan: 4 }]],
+                showFoot: 'lastPage',
+                startY: 95,
+                columnStyles: { 0: { cellWidth: 14 } }
             });
             
-            // Informações finais
-            const lastY = doc.lastAutoTable.finalY + 10;
+            // Informações finais (vai para outra página se não couber)
+            let lastY = doc.lastAutoTable.finalY + 10;
+            if (lastY + 55 > doc.internal.pageSize.getHeight() - 10) { doc.addPage(); lastY = 20; }
             doc.text(`Assinatura do(a) Professor(a): ____________________________________________`, 15, lastY);
             doc.text(`Turma: ${document.getElementById('termoClass2').textContent}`, 15, lastY + 10);
             
