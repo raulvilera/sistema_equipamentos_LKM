@@ -5127,7 +5127,7 @@ Data: ${formatDate(reserve.date)}`);
         let scanTargetRow = null;          // linha escolhida pelo botão "Ler QR Code"
         let lastScan = { key: '', at: 0 }; // evita leitura dupla do mesmo código
         const SCAN_REPEAT_MS = 2500;       // ignora o mesmo código lido de novo em 2,5 s
-        const SCAN_MAX_MS_PER_CHAR = 45;   // acima disso é digitação humana
+        const SCAN_MAX_MS_PER_CHAR = 80;   // acima disso é digitação humana (alguns leitores mandam ~50–70 ms por letra)
 
         function localDateISO() {
             const d = new Date();
@@ -5175,6 +5175,18 @@ Data: ${formatDate(reserve.date)}`);
 
         // Procura primeiro pelo Nº de identificação; se não achar, pelo Nº de série
         // (só quando o nº de série é único — há séries genéricas como "0" ou "2023").
+        // O texto já é o código inteiro de um aparelho cadastrado (e não o começo de outro)?
+        // Usado para aceitar leituras de leitores mais lentos, que não mandam ENTER.
+        function codigoCompleto(raw) {
+            const found = findEquipmentByScan(raw);
+            if (!found) return false;
+            const k = codeKey(raw), kId = codeKey(found.eq.id);
+            if (k !== kId) return codeKey(found.eq.serial) === k;
+            let prefixoDeOutro = false;
+            forEachEquipment((tipo, eq) => { const o = codeKey(eq.id); if (o !== k && o.startsWith(k)) prefixoDeOutro = true; });
+            return !prefixoDeOutro;
+        }
+
         function findEquipmentByScan(raw) {
             const codes = extractScanCodes(raw);
             for (const c of codes) {
@@ -5617,7 +5629,7 @@ Data: ${formatDate(reserve.date)}`);
                     clearTimeout(idleTimer);
                     idleTimer = setTimeout(() => {
                         const colado = nChars >= SCAN_MIN_CHARS && tLast === tFirst; // tudo de uma vez
-                        if (colado || isScannerSpeed(nChars, tFirst, tLast)) {
+                        if (colado || isScannerSpeed(nChars, tFirst, tLast) || codigoCompleto(input.value.trim())) {
                             swallowEnterUntil = performance.now() + 600;
                             processInput();
                         } else {
@@ -5641,7 +5653,7 @@ Data: ${formatDate(reserve.date)}`);
                 clearTimeout(globalTimer);
                 const n = buffer.length;
                 const code = buffer;
-                const ok = isScannerSpeed(n, firstAt, lastAt);
+                const ok = isScannerSpeed(n, firstAt, lastAt) || (n >= SCAN_MIN_CHARS && lastAt - firstAt < 2000 && codigoCompleto(code));
                 buffer = '';
                 if (!ok) return false;
                 if (papelAtual() === 'professor') return false;
@@ -5685,7 +5697,7 @@ Data: ${formatDate(reserve.date)}`);
                     return;
                 }
                 if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey) return;
-                if (now - lastAt > 100) { buffer = ''; firstAt = now; }
+                if (now - lastAt > 300) { buffer = ''; firstAt = now; }
                 buffer += e.key;
                 lastAt = now;
                 // leitor sem ENTER: processa quando a digitação rápida para
@@ -6958,7 +6970,7 @@ Data: ${formatDate(reserve.date)}`);
                 n += add; tLast = now;
                 clearTimeout(timer);
                 timer = setTimeout(() => {
-                    if ((n >= SCAN_MIN_CHARS && tLast === tFirst) || (n >= SCAN_MIN_CHARS && (tLast - tFirst) / Math.max(1, n - 1) <= SCAN_MAX_MS_PER_CHAR)) {
+                    if ((n >= SCAN_MIN_CHARS && tLast === tFirst) || (n >= SCAN_MIN_CHARS && (tLast - tFirst) / Math.max(1, n - 1) <= SCAN_MAX_MS_PER_CHAR) || codigoCompleto(input.value.trim())) {
                         swallowEnterUntil = performance.now() + 600; processa();
                     }
                 }, SCAN_IDLE_MS);
