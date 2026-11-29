@@ -30,3 +30,9 @@
 --   insert into public.gestores (email, nome) values ('email@exemplo.com', 'Nome');
 -- Para incluir um professor novo:
 --   insert into public.professores (email, nome) values ('<e-mail>', 'NOME COMPLETO');
+
+-- 29/11/2026: papel de desenvolvedor (acesso total + "Ver como" no site)
+--   alter table public.gestores add column papel text not null default 'gestor' check (papel in ('gestor','desenvolvedor'));
+--   desenvolvedor: <e-mail>, <e-mail>
+--   gestoras CGP: erineidearagao@prof/professor.educacao.sp.gov.br, patriciag@prof/professor.educacao.sp.gov.br
+--   meu_perfil() passou a devolver o papel da tabela gestores
