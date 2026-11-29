@@ -57,3 +57,6 @@ grant select, insert, update on public.aparelhos to authenticated;
 grant select, insert, update, delete on public.registros to authenticated;
 grant select, insert on public.movimentacoes to authenticated;
 alter publication supabase_realtime add table public.aparelhos, public.registros;
+
+-- 29/11/2026: observações dos aparelhos (avarias etc.)
+alter table public.aparelhos add column if not exists observacoes text;
