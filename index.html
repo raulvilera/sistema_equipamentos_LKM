@@ -1896,7 +1896,7 @@
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="withdrawalDate">DATA DA RETIRADA:</label>
-                            <input type="date" id="withdrawalDate" class="form-control" value="">
+                            <input type="date" oninput="this.dataset.manual='1'" id="withdrawalDate" class="form-control" value="">
                         </div>
                         
                         <div class="form-group">
@@ -1908,7 +1908,8 @@
                     <div class="time-input-group">
                         <div class="form-group">
                             <label for="withdrawalTime">HORÁRIO DA RETIRADA:</label>
-                            <input type="time" id="withdrawalTime" class="form-control" value="">
+                            <input type="time" id="withdrawalTime" class="form-control" value="" oninput="this.dataset.manual='1'">
+                            <div class="auto-fill-label">Registrado automaticamente ao clicar em REGISTRAR (ou digite outro horário)</div>
                         </div>
                         
                         <div class="form-group">
@@ -3921,9 +3922,11 @@ Data: ${formatDate(reserve.date)}`);
             document.getElementById('teacherEmail').value = '';
             document.getElementById('studentClass').value = '';
             document.getElementById('room').value = '';
-            document.getElementById('withdrawalDate').value = '';
+            document.getElementById('withdrawalDate').value = localDateISO();
             document.getElementById('returnDate').value = '';
             document.getElementById('withdrawalTime').value = '';
+            delete document.getElementById('withdrawalDate').dataset.manual;
+            delete document.getElementById('withdrawalTime').dataset.manual;
             document.getElementById('returnTime').value = '';
             document.getElementById('registrationCode').value = '';
             document.getElementById('registrantName').value = '';
@@ -3948,9 +3951,12 @@ Data: ${formatDate(reserve.date)}`);
             const teacherEmail = document.getElementById('teacherEmail').value;
             const studentClass = document.getElementById('studentClass').value;
             const room = document.getElementById('room').value;
-            const withdrawalDate = document.getElementById('withdrawalDate').value;
+            // Data e hora da retirada = momento do clique em REGISTRAR (a não ser que tenham sido digitadas à mão)
+            const wdEl = document.getElementById('withdrawalDate');
+            const wtEl = document.getElementById('withdrawalTime');
+            const withdrawalDate = (wdEl.dataset.manual && wdEl.value) ? wdEl.value : localDateISO();
+            const withdrawalTime = (wtEl.dataset.manual && wtEl.value) ? wtEl.value : localTimeHM();
             const returnDate = document.getElementById('returnDate').value;
-            const withdrawalTime = document.getElementById('withdrawalTime').value;
             const returnTime = document.getElementById('returnTime').value;
             const registrationCode = document.getElementById('registrationCode').value;
             const registrantName = document.getElementById('registrantName').value;
@@ -4033,6 +4039,10 @@ Data: ${formatDate(reserve.date)}`);
             
             // Atualizar o termo de responsabilidade
             updateTermo(registro);
+
+            // Mostra no formulário a data/hora gravadas; a próxima retirada pega a hora do próximo clique
+            wdEl.value = withdrawalDate; wtEl.value = withdrawalTime;
+            delete wdEl.dataset.manual; delete wtEl.dataset.manual;
 
             // Esvazia a lista de aparelhos para a próxima retirada pelo leitor
             const eqContainer = document.getElementById('equipmentContainer');
@@ -4285,6 +4295,8 @@ Data: ${formatDate(reserve.date)}`);
             document.getElementById('withdrawalDate').value = registro.withdrawalDate;
             document.getElementById('returnDate').value = registro.returnDate || '';
             document.getElementById('withdrawalTime').value = registro.withdrawalTime;
+            document.getElementById('withdrawalDate').dataset.manual = '1';
+            document.getElementById('withdrawalTime').dataset.manual = '1';
             document.getElementById('returnTime').value = registro.returnTime || '';
             document.getElementById('registrationCode').value = registro.registrationCode;
             fillRegistrantName();
