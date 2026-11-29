@@ -6336,7 +6336,8 @@ Data: ${formatDate(reserve.date)}`);
                     msg.textContent = 'Este e-mail não está na lista de professores da escola. Use o e-mail @prof.educacao.sp.gov.br ou fale com a gestão.';
                     return;
                 }
-                const r = await sb.auth.signUp({ email, password: p1 });
+                // O link de confirmação (se o Supabase pedir) volta para este mesmo endereço
+                const r = await sb.auth.signUp({ email, password: p1, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
                 if (r.error) {
                     msg.style.color = '#c0392b';
                     msg.textContent = /registered|already/i.test(r.error.message)
@@ -6348,7 +6349,7 @@ Data: ${formatDate(reserve.date)}`);
                     closeSignup();   // já entra no sistema
                 } else {
                     msg.style.color = '#b9770e';
-                    msg.textContent = 'Senha criada, mas o sistema pediu confirmação por e-mail. Avise a gestão para desligar a confirmação de e-mail no Supabase.';
+                    msg.textContent = 'Senha criada! Abra o e-mail de confirmação que chegou para você, clique no link e depois entre com o seu e-mail e a senha.';
                 }
             } catch (e) {
                 msg.style.color = '#c0392b';
