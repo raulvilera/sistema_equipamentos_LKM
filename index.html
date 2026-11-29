@@ -1525,6 +1525,26 @@
         .termo-table td, .termo-table th { border-color: #cfd6d3; }
 
 
+
+        /* Menu de navegação: botões azuis */
+        .nav-tabs { border-bottom: none; gap: 10px; padding-bottom: 6px; }
+        .nav-tab {
+            color: #7db3ff;
+            background: rgba(77, 144, 240, .08);
+            border: 1px solid #3f7fdc;
+            border-radius: 10px;
+            margin-bottom: 0;
+            padding: 11px 18px;
+        }
+        .nav-tab i { color: #7db3ff; opacity: 1; }
+        .nav-tab:hover { background: rgba(77, 144, 240, .18); color: #a9cbff; border-color: #5b9af2; }
+        .nav-tab:hover i { color: #a9cbff; }
+        .nav-tab.active { background: #2f6fd6; border-color: #2f6fd6; color: #ffffff; }
+        .nav-tab.active i { color: #ffffff; }
+        @media (max-width: 768px) {
+            .container .nav-tabs { flex-wrap: wrap; overflow: visible; gap: 8px; }
+            .container .nav-tab { flex: 1 1 auto; white-space: nowrap; padding: 9px 12px; font-size: 14px; justify-content: center; }
+        }
         /* superfícies antigas que ainda eram claras */
         .register-form, .maintenance-form, .reservation-form, .reservation-fields, .reservation-detail,
         .schedule-info, .history-details, .technical-support-form, .reservation-item, .calendar-container {
