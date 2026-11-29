@@ -1081,6 +1081,10 @@
         .basket-table .rm { background: none; border: 1px solid #e74c3c; border-radius: 50%; width: 26px; height: 26px; color: #e74c3c; cursor: pointer; font-size: 13px; line-height: 1; }
         .basket-table .rm:hover { background: #e74c3c; color: #fff; }
         #detailRows.collapsed { display: none; }
+        .equipment-counters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 15px; font-size: 14px; }
+        .equipment-counters span { background: #ecf0f1; border-radius: 14px; padding: 4px 12px; }
+        .equipment-counters strong { margin-left: 4px; }
+        .obs-cell { max-width: 260px; font-size: 13px; color: #555; }
         .sync-status { font-size: 13px; padding: 4px 10px; border-radius: 14px; margin-right: 8px; white-space: nowrap; }
         .sync-status:empty { display: none; }
         .sync-status.ok { background: rgba(39,174,96,.2); }
@@ -1277,11 +1281,23 @@
                 <div class="filter-container">
                     <div class="filter-group">
                         <label for="equipmentSearch">Pesquisar</label>
-                        <input type="text" id="equipmentSearch" class="form-control" placeholder="Digite para pesquisar..." onkeyup="searchEquipment()">
+                        <input type="text" id="equipmentSearch" class="form-control" placeholder="Nº de identificação, série, local ou observação..." oninput="loadEquipmentTable()">
+                    </div>
+                    <div class="filter-group">
+                        <label for="filterType">Aparelho</label>
+                        <select id="filterType" class="form-control" onchange="loadEquipmentTable()">
+                            <option value="all">Todos</option>
+                            <option value="CHROMEBOOK">CHROMEBOOK</option>
+                            <option value="NOTEBOOK">NOTEBOOK</option>
+                            <option value="SMARTPHONE">SMARTPHONE</option>
+                            <option value="TABLET">TABLET</option>
+                            <option value="HEAD SET">HEAD SET</option>
+                            <option value="CAIXA DE SOM">CAIXA DE SOM</option>
+                        </select>
                     </div>
                     <div class="filter-group">
                         <label for="filterStatus">Status</label>
-                        <select id="filterStatus" class="form-control" onchange="filterEquipment()">
+                        <select id="filterStatus" class="form-control" onchange="loadEquipmentTable()">
                             <option value="all">Todos</option>
                             <option value="Disponível">Disponível</option>
                             <option value="Em uso">Em uso</option>
@@ -1293,23 +1309,24 @@
                     <div class="filter-group">
                         <label>&nbsp;</label>
                         <button class="btn btn-primary" onclick="showAddEquipmentModal()">
-                            <i class="fas fa-plus"></i> Novo Equipamento
+                            <i class="fas fa-plus"></i> Novo Aparelho
                         </button>
                     </div>
                 </div>
+
+                <div id="equipmentCounters" class="equipment-counters"></div>
                 
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>Data</th>
-                                <th>Registro</th>
+                                <th>Nº Identificação</th>
+                                <th>Aparelho</th>
                                 <th>Nº de Série</th>
-                                <th>Nº Registro</th>
-                                <th>Equipamento</th>
                                 <th>Local</th>
-                                <th>Quantidade</th>
                                 <th>Status</th>
+                                <th>Observações</th>
+                                <th>Cadastro</th>
                                 <th>Ações</th>
                             </tr>
                         </thead>
@@ -2126,53 +2143,44 @@
                 </div>
             </div>
 
-            <!-- Modal para adicionar equipamento -->
+            <!-- Modal para cadastrar/editar aparelho -->
             <div id="addEquipmentModal" class="modal">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h3 class="modal-title">Cadastrar Novo Equipamento</h3>
+                        <h3 class="modal-title" id="equipmentModalTitle">Cadastrar Novo Aparelho</h3>
                         <button class="modal-close" onclick="closeModal('addEquipmentModal')">&times;</button>
                     </div>
                     <div class="modal-body">
-                        <form id="equipmentForm">
+                        <form id="equipmentForm" onsubmit="return false;">
                             <div class="form-grid">
                                 <div class="form-group">
-                                    <label for="modal_registrationDate">Data do Registro</label>
-                                    <input type="date" id="modal_registrationDate" class="form-control" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="modal_serialNumber">Nº de Série</label>
-                                    <input type="text" id="modal_serialNumber" class="form-control" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="modal_registerNumber">Nº do Registro</label>
-                                    <input type="text" id="modal_registerNumber" class="form-control" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="modal_equipmentType">Aparelho</label>
-                                    <select id="modal_equipmentType" class="form-control" required>
+                                    <label for="modal_equipmentType">Aparelho *</label>
+                                    <select id="modal_equipmentType" class="form-control" required onchange="suggestEquipmentId()">
                                         <option value="">Selecione...</option>
-                                        <option value="Notebook do aluno">Notebook do aluno</option>
-                                        <option value="Chromebooks">Chromebooks</option>
-                                        <option value="Smartphone">Smartphone</option>
-                                        <option value="Tablets">Tablets</option>
-                                        <option value="Notebook Ultra">Notebook Ultra</option>
-                                        <option value="Datashow">Datashow</option>
-                                        <option value="Desktop Lenovo">Desktop Lenovo</option>
-                                        <option value="Head Set">Head Set</option>
-                                        <option value="Caixas de som">Caixas de som</option>
-                                        <option value="Microfones">Microfones</option>
-                                        <option value="Plataforma de Carregamento">Plataforma de Carregamento</option>
-                                        <option value="TVs">TVs</option>
-                                        <option value="Impressora">Impressora</option>
+                                        <option value="CHROMEBOOK">CHROMEBOOK</option>
+                                        <option value="NOTEBOOK">NOTEBOOK</option>
+                                        <option value="SMARTPHONE">SMARTPHONE</option>
+                                        <option value="TABLET">TABLET</option>
+                                        <option value="HEAD SET">HEAD SET</option>
+                                        <option value="CAIXA DE SOM">CAIXA DE SOM</option>
                                     </select>
                                 </div>
                                 <div class="form-group">
-                                    <label for="modal_equipmentLocation">Local</label>
+                                    <label for="modal_equipmentId">Nº de Identificação * <small>(é o que vai no QR Code)</small></label>
+                                    <input type="text" id="modal_equipmentId" class="form-control" required autocomplete="off">
+                                    <div class="auto-fill-label" id="modal_idHint">Sugerido automaticamente ao escolher o aparelho</div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="modal_serialNumber">Nº de Série</label>
+                                    <input type="text" id="modal_serialNumber" class="form-control" autocomplete="off">
+                                    <div class="auto-fill-label">Dá para ler o código de barras de série com o leitor</div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="modal_equipmentLocation">Local *</label>
                                     <select id="modal_equipmentLocation" class="form-control" required>
                                         <option value="">Selecione...</option>
-                                        <option value="Sala dos professores">Sala dos professores</option>
                                         <option value="Sala de informática">Sala de informática</option>
+                                        <option value="Sala dos professores">Sala dos professores</option>
                                         <option value="Depósito 1ª andar">Depósito 1ª andar</option>
                                         <option value="Coordenação">Coordenação</option>
                                         <option value="Vice Direção">Vice Direção</option>
@@ -2184,29 +2192,30 @@
                                     </select>
                                 </div>
                                 <div class="form-group">
-                                    <label for="modal_equipmentQuantity">Quantidade</label>
-                                    <input type="number" id="modal_equipmentQuantity" class="form-control" min="1" value="1" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="modal_equipmentCondition">Condição</label>
+                                    <label for="modal_equipmentCondition">Status *</label>
                                     <select id="modal_equipmentCondition" class="form-control" required>
                                         <option value="Disponível">Disponível</option>
                                         <option value="Em uso">Em uso</option>
                                         <option value="Manutenção">Manutenção</option>
                                         <option value="Com avarias">Com avarias</option>
-                                        <option value="Desuso">Desuso</option>
+                                        <option value="Desuso">Desuso (baixa)</option>
                                     </select>
                                 </div>
                                 <div class="form-group">
-                                    <label for="modal_equipmentNotes">Observações</label>
+                                    <label for="modal_registrationDate">Data de cadastro</label>
+                                    <input type="date" id="modal_registrationDate" class="form-control">
+                                </div>
+                                <div class="form-group" style="grid-column: 1 / -1;">
+                                    <label for="modal_equipmentNotes">Observações <small>(ex.: tela trincada, não carrega, falta carregador)</small></label>
                                     <textarea id="modal_equipmentNotes" class="form-control" rows="3"></textarea>
                                 </div>
                             </div>
+                            <div id="equipmentModalMsg" class="scan-status"></div>
                         </form>
                     </div>
                     <div class="modal-footer">
                         <button class="btn btn-secondary" onclick="closeModal('addEquipmentModal')">Cancelar</button>
-                        <button class="btn btn-primary" onclick="saveEquipment()">Salvar</button>
+                        <button class="btn btn-primary" id="saveEquipmentBtn" onclick="saveEquipment()">Salvar</button>
                     </div>
                 </div>
             </div>
@@ -2818,6 +2827,8 @@
             // Atualiza o conteúdo da aba se necessário
             if (tabId === 'dashboard') {
                 updateDashboard();
+            } else if (tabId === 'register') {
+                loadEquipmentTable();
             } else if (tabId === 'reservations') {
                 updateReservations();
             } else if (tabId === 'reserve') {
@@ -3643,33 +3654,6 @@ Data: ${formatDate(reserve.date)}`);
             }
         }
         
-        function editEquipment(id) {
-            // Encontrar o equipamento pelo ID
-            for (const lista of Object.values(equipamentos)) {
-                const eq = lista.find(e => e.id === id);
-                if (eq) {
-                    alert(`Editando equipamento ${id}`);
-                    // Em um sistema real, abriríamos um modal de edição
-                    return;
-                }
-            }
-            alert('Equipamento não encontrado!');
-        }
-        
-        function deleteEquipment(id) {
-            if (!confirm('Tem certeza que deseja excluir este equipamento?')) return;
-            
-            // Em um sistema real, removeríamos do banco de dados
-            for (const tipo in equipamentos) {
-                equipamentos[tipo] = equipamentos[tipo].filter(eq => eq.id !== id);
-            }
-            
-            // Atualizar o relatório
-            generateReport();
-            
-            alert('Equipamento excluído com sucesso!');
-        }
-
         // Funções para a aba de registro
         function fillTeacherEmail() {
             const teacherSelect = document.getElementById('teacherName');
@@ -4707,7 +4691,12 @@ Data: ${formatDate(reserve.date)}`);
                 const k = codeKey(eq.id);
                 if ((filtro === 'all' || filtro === tipo) && !vistos.has(k)) { vistos.add(k); itens.push({ tipo, eq }); }
             });
+            openLabelsWindow(itens, filtro === 'all' ? 'Todos' : filtro);
+        }
+
+        function openLabelsWindow(itens, titulo) {
             if (!itens.length) { alert('Nenhum aparelho para gerar etiqueta.'); return; }
+            const filtro = titulo;
             const w = window.open('', '_blank');
             if (!w) { alert('Permita pop-ups para este site para imprimir as etiquetas.'); return; }
             const labels = itens.map(({ tipo, eq }) => `
@@ -4720,7 +4709,7 @@ Data: ${formatDate(reserve.date)}`);
                     </div>
                 </div>`).join('');
             w.document.write(`<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8">
-                <title>Etiquetas QR — ${escapeHtml(filtro === 'all' ? 'Todos' : filtro)}</title>
+                <title>Etiquetas QR — ${escapeHtml(filtro)}</title>
                 <style>
                     @page { size: A4; margin: 8mm; }
                     body { font-family: Arial, sans-serif; margin: 0; }
@@ -4834,25 +4823,28 @@ Data: ${formatDate(reserve.date)}`);
         }
 
         // Aplica os status do banco nos aparelhos da tela (e inclui aparelhos novos cadastrados no banco)
+        // A lista de aparelhos passa a vir do banco (cadastros novos, avarias, baixas)
         function applyAparelhos(rows) {
-            const byKey = new Map(rows.map(a => [codeKey(a.id), a]));
-            const conhecidos = new Set();
-            forEachEquipment((tipo, eq) => {
-                const a = byKey.get(codeKey(eq.id));
-                if (a) { eq.status = a.status; if (a.local) eq.location = a.local; conhecidos.add(codeKey(eq.id)); }
-            });
-            rows.forEach(a => {
-                if (conhecidos.has(codeKey(a.id))) return;
-                if (!equipamentos[a.tipo]) equipamentos[a.tipo] = [];
-                equipamentos[a.tipo].push({ id: a.id, serial: a.serial || '', status: a.status, location: a.local || '', registrationDate: a.data_registro || '' });
-            });
+            if (rows.length) {
+                const novo = {};
+                Object.keys(equipamentos).forEach(t => { novo[t] = []; });
+                rows.forEach(a => {
+                    (novo[a.tipo] || (novo[a.tipo] = [])).push({
+                        id: a.id, serial: a.serial || '', status: a.status, location: a.local || '',
+                        registrationDate: a.data_registro || '', notes: a.observacoes || ''
+                    });
+                });
+                Object.values(novo).forEach(l => l.sort((x, y) => String(x.id).localeCompare(String(y.id), 'pt-BR', { numeric: true })));
+                Object.keys(equipamentos).forEach(t => delete equipamentos[t]);
+                Object.assign(equipamentos, novo);
+            }
             syncedStatus.clear();
             rows.forEach(a => syncedStatus.set(a.id, a.status));
         }
 
         async function cloudLoad() {
             const [ap, rg] = await Promise.all([
-                sb.from('aparelhos').select('id,tipo,serial,status,local,data_registro'),
+                sb.from('aparelhos').select('id,tipo,serial,status,local,data_registro,observacoes'),
                 sb.from('registros').select('*').order('id', { ascending: true })
             ]);
             if (ap.error) throw ap.error;
@@ -4887,6 +4879,7 @@ Data: ${formatDate(reserve.date)}`);
         function refreshAllViews() {
             updateRegistrosTable(); // também salva a cópia local
             try { loadHistory(); } catch (e) {}
+            try { loadEquipmentTable(); } catch (e) {}
             try { updateDashboard(); } catch (e) {}
             try { generateReport(); } catch (e) {}
         }
@@ -4992,6 +4985,212 @@ Data: ${formatDate(reserve.date)}`);
             setSyncStatus('', '');
         }
 
+        // ---------- Cadastro de aparelhos (aba Cadastro) ----------
+        // Quem gerencia os empréstimos cadastra aparelhos novos e atualiza
+        // status, local e observações (avarias). Tudo é gravado no Supabase.
+        let editingEquipmentId = null;
+        let idSuggested = false;
+
+        function allEquipmentUnique() {
+            const vistos = new Set(), lista = [];
+            forEachEquipment((tipo, eq) => {
+                const k = codeKey(eq.id);
+                if (vistos.has(k)) return;
+                vistos.add(k);
+                lista.push({ tipo, eq });
+            });
+            return lista;
+        }
+
+        function loadEquipmentTable() {
+            const tbody = document.getElementById('equipmentTable');
+            if (!tbody) return;
+            const busca = (document.getElementById('equipmentSearch').value || '').trim().toLowerCase();
+            const fTipo = document.getElementById('filterType').value;
+            const fStatus = document.getElementById('filterStatus').value;
+            const todos = allEquipmentUnique();
+
+            // Contadores por status (do filtro de aparelho escolhido)
+            const base = todos.filter(x => fTipo === 'all' || x.tipo === fTipo);
+            const cont = {};
+            base.forEach(x => { cont[x.eq.status] = (cont[x.eq.status] || 0) + 1; });
+            document.getElementById('equipmentCounters').innerHTML =
+                `<span>Total<strong>${base.length}</strong></span>` +
+                ['Disponível', 'Em uso', 'Manutenção', 'Com avarias', 'Desuso']
+                    .filter(st => cont[st]).map(st => `<span>${st}<strong>${cont[st]}</strong></span>`).join('');
+
+            const lista = base.filter(({ tipo, eq }) => {
+                if (fStatus !== 'all' && eq.status !== fStatus) return false;
+                if (!busca) return true;
+                return [eq.id, tipo, eq.serial, eq.location, eq.notes].some(v => String(v || '').toLowerCase().includes(busca));
+            }).sort((a, b) => a.tipo.localeCompare(b.tipo) || String(a.eq.id).localeCompare(String(b.eq.id), 'pt-BR', { numeric: true }));
+
+            if (!lista.length) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#7f8c8d;">Nenhum aparelho encontrado.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = lista.map(({ tipo, eq }) => `
+                <tr>
+                    <td><strong>${escapeHtml(eq.id)}</strong></td>
+                    <td>${escapeHtml(tipo)}</td>
+                    <td>${escapeHtml(eq.serial)}</td>
+                    <td>${escapeHtml(eq.location)}</td>
+                    <td><span class="badge ${getStatusBadgeClass(eq.status)}">${escapeHtml(eq.status)}</span></td>
+                    <td class="obs-cell">${escapeHtml(eq.notes || '')}</td>
+                    <td>${formatDate(eq.registrationDate)}</td>
+                    <td class="action-buttons" style="white-space:nowrap">
+                        <button class="action-btn edit-btn" title="Editar" data-id="${escapeHtml(eq.id)}" onclick="editEquipment(this.dataset.id)"><i class="fas fa-edit"></i> Editar</button>
+                        <button class="action-btn info-btn" title="Etiqueta QR" data-id="${escapeHtml(eq.id)}" onclick="printQrLabelsFor([this.dataset.id])"><i class="fas fa-qrcode"></i> QR</button>
+                    </td>
+                </tr>`).join('');
+        }
+        function searchEquipment() { loadEquipmentTable(); }
+        function filterEquipment() { loadEquipmentTable(); }
+
+        // Sugere o próximo Nº de identificação seguindo o padrão do tipo (ex.: CHB-091)
+        function suggestEquipmentId() {
+            if (editingEquipmentId) return;
+            const input = document.getElementById('modal_equipmentId');
+            if (input.value && !idSuggested) return;
+            const tipo = document.getElementById('modal_equipmentType').value;
+            const padroes = {};
+            (equipamentos[tipo] || []).forEach(eq => {
+                const m = /^(.*?)(\d+)$/.exec(String(eq.id).trim());
+                if (!m) return;
+                const p = padroes[m[1]] || (padroes[m[1]] = { n: 0, max: 0, width: 0 });
+                p.n++; p.max = Math.max(p.max, parseInt(m[2], 10)); p.width = Math.max(p.width, m[2].length);
+            });
+            const melhor = Object.entries(padroes).sort((a, b) => b[1].n - a[1].n)[0];
+            if (melhor) {
+                const [prefixo, p] = melhor;
+                let num = p.max + 1, id;
+                do { id = prefixo + String(num).padStart(p.width, '0'); num++; } while (findEquipmentById(id));
+                input.value = id;
+                idSuggested = true;
+                document.getElementById('modal_idHint').textContent = 'Sugestão: próximo número livre. Pode alterar.';
+            } else if (idSuggested) {
+                input.value = '';
+            }
+        }
+
+        function setEquipmentModalMsg(kind, msg) {
+            const el = document.getElementById('equipmentModalMsg');
+            el.className = 'scan-status ' + (kind || '');
+            el.innerHTML = msg || '';
+        }
+
+        function showAddEquipmentModal() {
+            editingEquipmentId = null;
+            idSuggested = false;
+            document.getElementById('equipmentModalTitle').textContent = 'Cadastrar Novo Aparelho';
+            document.getElementById('modal_equipmentType').value = '';
+            document.getElementById('modal_equipmentType').disabled = false;
+            const idInput = document.getElementById('modal_equipmentId');
+            idInput.value = ''; idInput.readOnly = false;
+            document.getElementById('modal_idHint').textContent = 'Sugerido automaticamente ao escolher o aparelho';
+            document.getElementById('modal_serialNumber').value = '';
+            document.getElementById('modal_equipmentLocation').value = 'Sala de informática';
+            document.getElementById('modal_equipmentCondition').value = 'Disponível';
+            document.getElementById('modal_registrationDate').value = localDateISO();
+            document.getElementById('modal_equipmentNotes').value = '';
+            setEquipmentModalMsg('', '');
+            openModal('addEquipmentModal');
+            setTimeout(() => document.getElementById('modal_equipmentType').focus(), 50);
+        }
+
+        function editEquipment(id) {
+            const found = findEquipmentById(id);
+            if (!found) { alert('Aparelho não encontrado.'); return; }
+            const { type, eq } = found;
+            editingEquipmentId = eq.id;
+            idSuggested = false;
+            document.getElementById('equipmentModalTitle').textContent = 'Editar Aparelho ' + eq.id;
+            document.getElementById('modal_equipmentType').value = type;
+            document.getElementById('modal_equipmentType').disabled = false;
+            const idInput = document.getElementById('modal_equipmentId');
+            idInput.value = eq.id; idInput.readOnly = true;
+            document.getElementById('modal_idHint').textContent = 'O Nº de identificação não muda (está na etiqueta QR e no histórico).';
+            document.getElementById('modal_serialNumber').value = eq.serial || '';
+            const loc = document.getElementById('modal_equipmentLocation');
+            if (eq.location && !Array.from(loc.options).some(o => o.value === eq.location)) loc.add(new Option(eq.location, eq.location));
+            loc.value = eq.location || '';
+            document.getElementById('modal_equipmentCondition').value = eq.status;
+            document.getElementById('modal_registrationDate').value = /^\d{4}-\d{2}-\d{2}$/.test(eq.registrationDate || '') ? eq.registrationDate : '';
+            document.getElementById('modal_equipmentNotes').value = eq.notes || '';
+            setEquipmentModalMsg('', '');
+            openModal('addEquipmentModal');
+            setTimeout(() => document.getElementById('modal_equipmentCondition').focus(), 50);
+        }
+
+        // Botão de lixeira do relatório: não apaga (manteria o histórico órfão), dá baixa como Desuso
+        function deleteEquipment(id) {
+            editEquipment(id);
+            document.getElementById('modal_equipmentCondition').value = 'Desuso';
+            setEquipmentModalMsg('warn', 'Para tirar o aparelho de uso, ele é marcado como <strong>Desuso</strong> (o histórico é mantido). Confira e clique em Salvar.');
+        }
+
+        async function saveEquipment() {
+            const tipo = document.getElementById('modal_equipmentType').value;
+            const id = document.getElementById('modal_equipmentId').value.trim();
+            const serial = document.getElementById('modal_serialNumber').value.trim();
+            const local = document.getElementById('modal_equipmentLocation').value;
+            const status = document.getElementById('modal_equipmentCondition').value;
+            const dataReg = document.getElementById('modal_registrationDate').value || null;
+            const obs = document.getElementById('modal_equipmentNotes').value.trim();
+
+            if (!tipo || !id || !local) { setEquipmentModalMsg('error', 'Preencha Aparelho, Nº de Identificação e Local.'); return; }
+            if (!cloudReady) { setEquipmentModalMsg('error', 'Sem conexão com o banco. Verifique a internet e tente de novo.'); return; }
+
+            const existente = findEquipmentById(id);
+            if (!editingEquipmentId && existente) {
+                setEquipmentModalMsg('error', `Já existe um aparelho com o Nº <strong>${escapeHtml(existente.eq.id)}</strong> (${escapeHtml(existente.type)}). Use outro número.`);
+                return;
+            }
+            if (serial && codeKey(serial).length >= 5) {
+                const dup = allEquipmentUnique().find(x => codeKey(x.eq.serial) === codeKey(serial) && codeKey(x.eq.id) !== codeKey(editingEquipmentId || id));
+                if (dup && !confirm(`O nº de série ${serial} já está no aparelho ${dup.eq.id}. Salvar mesmo assim?`)) return;
+            }
+            if (editingEquipmentId && existente && existente.eq.status === 'Em uso' && status !== 'Em uso') {
+                const aberto = findOpenRegistroFor(existente.eq.id);
+                if (aberto && !confirm(`${existente.eq.id} está em uma retirada em aberto (${aberto.teacherName}). Mudar o status assim mesmo? O ideal é fazer a devolução pelo leitor.`)) return;
+            }
+
+            const row = { id: editingEquipmentId || id, tipo, serial: serial || null, status, local, data_registro: dataReg, observacoes: obs || null };
+            const btn = document.getElementById('saveEquipmentBtn');
+            btn.disabled = true;
+            setEquipmentModalMsg('', '<i class="fas fa-sync fa-spin"></i> Salvando…');
+            const { error } = await sb.from('aparelhos').upsert(row);
+            btn.disabled = false;
+            if (error) {
+                console.error(error);
+                setEquipmentModalMsg('error', 'Não foi possível salvar no banco: ' + escapeHtml(error.message));
+                return;
+            }
+
+            // Atualiza a lista em memória (remove versões antigas e coloca no tipo certo)
+            for (const t of Object.keys(equipamentos)) {
+                equipamentos[t] = (equipamentos[t] || []).filter(e => codeKey(e.id) !== codeKey(row.id));
+            }
+            if (!equipamentos[tipo]) equipamentos[tipo] = [];
+            equipamentos[tipo].push({ id: row.id, serial: serial, status, location: local, registrationDate: dataReg || '', notes: obs });
+            syncedStatus.set(row.id, status);
+            persistData();
+
+            const novo = !editingEquipmentId;
+            closeModal('addEquipmentModal');
+            loadEquipmentTable();
+            try { loadHistory(); } catch (e) {}
+            try { generateReport(); } catch (e) {}
+            if (novo && confirm(`Aparelho ${row.id} cadastrado. Imprimir a etiqueta QR agora?`)) printQrLabelsFor([row.id]);
+        }
+
+        // Etiquetas de aparelhos específicos (ex.: o que acabou de ser cadastrado)
+        function printQrLabelsFor(ids) {
+            const chaves = new Set(ids.map(codeKey));
+            const itens = allEquipmentUnique().filter(x => chaves.has(codeKey(x.eq.id)));
+            openLabelsWindow(itens, ids.length === 1 ? ids[0] : itens.length + ' aparelhos');
+        }
+
         // Funções para histórico
         function loadHistory() {
             const tableBody = document.getElementById('historyList');
@@ -5084,51 +5283,6 @@ Data: ${formatDate(reserve.date)}`);
             document.getElementById(modalId).style.display = 'none';
         }
         
-        function showAddEquipmentModal() {
-            openModal('addEquipmentModal');
-        }
-        
-        function saveEquipment() {
-            // Implementação real salvaria no Firebase
-            alert("Equipamento cadastrado com sucesso!");
-            closeModal('addEquipmentModal');
-        }
-        
-        function searchEquipment() {
-            // Implementação de pesquisa de equipamentos
-            const searchTerm = document.getElementById('equipmentSearch').value.toLowerCase();
-            const rows = document.getElementById('equipmentTable').getElementsByTagName('tr');
-            
-            for (let i = 1; i < rows.length; i++) {
-                const cells = rows[i].getElementsByTagName('td');
-                let found = false;
-                
-                for (let j = 0; j < cells.length; j++) {
-                    if (cells[j].textContent.toLowerCase().includes(searchTerm)) {
-                        found = true;
-                        break;
-                    }
-                }
-                
-                rows[i].style.display = found ? '' : 'none';
-            }
-        }
-        
-        function filterEquipment() {
-            // Implementação de filtro de equipamentos por status
-            const statusFilter = document.getElementById('filterStatus').value;
-            const rows = document.getElementById('equipmentTable').getElementsByTagName('tr');
-            
-            for (let i = 1; i < rows.length; i++) {
-                const statusCell = rows[i].getElementsByTagName('td')[7]; // Coluna de status
-                
-                if (statusFilter === 'all' || statusCell.textContent === statusFilter) {
-                    rows[i].style.display = '';
-                } else {
-                    rows[i].style.display = 'none';
-                }
-            }
-        }
     </script>
 </body>
 </html>
