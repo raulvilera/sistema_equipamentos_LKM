@@ -1065,6 +1065,22 @@
         .scan-log li { padding: 4px 0; border-bottom: 1px solid #dfe6ee; }
         .scan-log li .t { color: #7f8c8d; margin-right: 6px; font-family: monospace; }
         .scan-help { font-size: 12px; color: #7f8c8d; margin-top: 6px; }
+        .scan-basket { border: 2px solid #3498db; border-radius: 8px; background: #fff; margin: 0 0 20px; }
+        .basket-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 15px; background: #eef6ff; border-radius: 6px 6px 0 0; }
+        .basket-count { font-size: 34px; font-weight: 700; color: #2c3e50; vertical-align: middle; }
+        .basket-label { font-size: 16px; font-weight: 500; margin-left: 6px; vertical-align: middle; }
+        .basket-summary { font-size: 13px; color: #34495e; margin-top: 2px; }
+        .basket-summary span { display: inline-block; background: #3498db; color: #fff; border-radius: 12px; padding: 1px 9px; margin: 2px 4px 0 0; }
+        .basket-actions { display: flex; gap: 8px; }
+        .btn-sm { padding: 6px 12px !important; font-size: 13px !important; }
+        .basket-table-wrap { max-height: 380px; overflow-y: auto; }
+        .basket-table { margin: 0; }
+        .basket-table th, .basket-table td { padding: 6px 12px !important; font-size: 14px; }
+        .basket-table th { position: sticky; top: 0; z-index: 1; }
+        .basket-table tr.latest td { background: #eafaf1; font-weight: 600; }
+        .basket-table .rm { background: none; border: 1px solid #e74c3c; border-radius: 50%; width: 26px; height: 26px; color: #e74c3c; cursor: pointer; font-size: 13px; line-height: 1; }
+        .basket-table .rm:hover { background: #e74c3c; color: #fff; }
+        #detailRows.collapsed { display: none; }
         .sync-status { font-size: 13px; padding: 4px 10px; border-radius: 14px; margin-right: 8px; white-space: nowrap; }
         .sync-status:empty { display: none; }
         .sync-status.ok { background: rgba(39,174,96,.2); }
@@ -1705,6 +1721,32 @@
                         <div class="scan-help">O QR Code contém o Nº de identificação do aparelho (ex.: CB-028). Também aceita o Nº de série. Etiquetas: aba Histórico → "Imprimir etiquetas QR".</div>
                     </div>
 
+                    <!-- Lista compacta dos aparelhos lidos (retiradas com muitos aparelhos) -->
+                    <div id="scanBasket" class="scan-basket" style="display:none">
+                        <div class="basket-head">
+                            <div>
+                                <span id="basketCount" class="basket-count">0</span>
+                                <span class="basket-label">aparelhos nesta retirada</span>
+                                <div id="basketSummary" class="basket-summary"></div>
+                            </div>
+                            <div class="basket-actions">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleDetailRows()">
+                                    <i class="fas fa-list"></i> <span id="detailToggleLabel">Mostrar campos</span>
+                                </button>
+                                <button type="button" class="btn btn-danger btn-sm" onclick="clearBasket()">
+                                    <i class="fas fa-trash"></i> Limpar lista
+                                </button>
+                            </div>
+                        </div>
+                        <div class="basket-table-wrap">
+                            <table class="data-table basket-table">
+                                <thead><tr><th>#</th><th>Aparelho</th><th>Identificação</th><th>Nº de série</th><th></th></tr></thead>
+                                <tbody id="basketBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="detailRows">
                     <div id="equipmentContainer">
                         <div class="equipment-row">
                             <div class="form-group">
@@ -1752,6 +1794,7 @@
                     <button class="btn btn-primary" onclick="addEquipment()">
                         <i class="fas fa-plus"></i> Adicionar Equipamento
                     </button>
+                    </div>
                     
                     <div class="form-grid" style="margin-top: 20px;">
                         <div class="form-group">
@@ -4211,6 +4254,7 @@ Data: ${formatDate(reserve.date)}`);
             
             // Rolar para o topo do formulário
             document.getElementById('registration').scrollTo(0, 0);
+            setTimeout(renderBasket, 200);
             
             // Remover o registro atual para evitar duplicação
             registros = registros.filter(r => r.id !== id);
@@ -4433,6 +4477,8 @@ Data: ${formatDate(reserve.date)}`);
             updateIdNumbers(typeSelect);
             idSelect.value = eq.id;
             fillSerial(idSelect);
+            basketLatestId = codeKey(eq.id);
+            renderBasket();
 
             const total = document.querySelectorAll('#equipmentContainer .equipment-row').length - Array.from(document.querySelectorAll('#equipmentContainer .equipment-row')).filter(rowIsEmpty).length;
             scanFeedback('ok', `Adicionado: <strong>${escapeHtml(eq.id)}</strong> — ${escapeHtml(type)} (série ${escapeHtml(eq.serial)}). Total na lista: ${total}.`,
@@ -4510,6 +4556,83 @@ Data: ${formatDate(reserve.date)}`);
             scanFeedback('ok', 'Aguardando leitura… aponte o leitor para o QR Code do aparelho.');
             focusScanInput();
         }
+
+        // ---------- Lista compacta dos aparelhos lidos ----------
+        let detailRowsOpen = false;
+        let basketLatestId = '';
+
+        function filledRows() {
+            return Array.from(document.querySelectorAll('#equipmentContainer .equipment-row')).filter(r => !rowIsEmpty(r));
+        }
+
+        function renderBasket() {
+            const basket = document.getElementById('scanBasket');
+            const detail = document.getElementById('detailRows');
+            if (!basket || !detail) return;
+            const rows = filledRows();
+            const n = rows.length;
+            basket.style.display = n ? '' : 'none';
+            detail.classList.toggle('collapsed', n > 0 && !detailRowsOpen);
+            document.getElementById('detailToggleLabel').textContent = detailRowsOpen ? 'Ocultar campos' : 'Mostrar campos';
+            if (!n) return;
+            document.getElementById('basketCount').textContent = n;
+            const porTipo = {};
+            const itens = rows.map((r, i) => {
+                const tipo = r.querySelector('.form-group:first-child select').value;
+                const id = r.querySelector('.form-group:nth-child(2) select').value;
+                const serial = r.querySelector('.form-group:nth-child(3) input').value;
+                porTipo[tipo] = (porTipo[tipo] || 0) + 1;
+                return { n: i + 1, tipo, id, serial };
+            });
+            document.getElementById('basketSummary').innerHTML = Object.entries(porTipo)
+                .map(([t, q]) => `<span>${escapeHtml(t)}: ${q}</span>`).join('');
+            document.getElementById('basketBody').innerHTML = itens.reverse().map(it => `
+                <tr class="${codeKey(it.id) === basketLatestId ? 'latest' : ''}">
+                    <td>${it.n}</td><td>${escapeHtml(it.tipo)}</td><td>${escapeHtml(it.id)}</td><td>${escapeHtml(it.serial)}</td>
+                    <td><button type="button" class="rm" title="Remover da lista" onclick="removeBasketItem('${escapeHtml(it.id).replace(/'/g, '&#39;')}')">✕</button></td>
+                </tr>`).join('');
+        }
+
+        function removeBasketItem(id) {
+            const row = filledRows().find(r => r.querySelector('.form-group:nth-child(2) select').value === id);
+            if (!row) return;
+            if (document.querySelectorAll('#equipmentContainer .equipment-row').length > 1) {
+                row.remove();
+            } else {
+                const typeSelect = row.querySelector('.form-group:first-child select');
+                typeSelect.value = '';
+                updateIdNumbers(typeSelect);
+            }
+            lastScan = { key: '', at: 0 };
+            renderBasket();
+            scanFeedback('warn', `<strong>${escapeHtml(id)}</strong> removido da lista.`, `${escapeHtml(id)} — removido da lista`);
+            focusScanInput();
+        }
+
+        function clearBasket() {
+            const n = filledRows().length;
+            if (!n || !confirm(`Remover os ${n} aparelhos da lista desta retirada?`)) return;
+            const container = document.getElementById('equipmentContainer');
+            container.innerHTML = '';
+            addEquipment();
+            lastScan = { key: '', at: 0 };
+            renderBasket();
+            focusScanInput();
+        }
+
+        function toggleDetailRows() {
+            detailRowsOpen = !detailRowsOpen;
+            renderBasket();
+        }
+
+        // Atualiza a lista sempre que as linhas mudam (leitura, remoção, limpar, editar registro)
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('equipmentContainer');
+            if (!container) return;
+            new MutationObserver(() => { clearTimeout(container._bt); container._bt = setTimeout(renderBasket, 30); })
+                .observe(container, { childList: true });
+            container.addEventListener('change', () => setTimeout(renderBasket, 0));
+        });
 
         // ---------- Captura do teclado (o leitor "digita" o código) ----------
         // Funciona com leitores que terminam a leitura com ENTER, com TAB ou sem
