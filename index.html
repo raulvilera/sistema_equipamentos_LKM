@@ -11,6 +11,10 @@
     <!-- Gerador de QR Code (etiquetas dos aparelhos) -->
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+    <meta name="theme-color" content="#111917">
     <style>
         /* ===== VARIÁVEIS DE CORES ===== */
         :root {
@@ -1168,6 +1172,398 @@
         .sync-status.ok { background: rgba(39,174,96,.2); }
         .sync-status.busy { background: rgba(255,255,255,.15); }
         .sync-status.error { background: #e74c3c; color: #fff; }
+
+        /* =====================================================================
+           TEMA "LOUSA" — escuro e profissional
+           Fundo verde-grafite (lousa), texto branco-giz, destaque giz amarelo.
+           ===================================================================== */
+        :root {
+            --lousa-0: #111917;   /* fundo da página */
+            --lousa-1: #18221f;   /* superfícies */
+            --lousa-2: #1f2b28;   /* superfícies elevadas / campos */
+            --lousa-3: #2c3a36;   /* bordas */
+            --lousa-4: #3a4b46;   /* bordas em destaque */
+            --giz: #e6ece8;       /* texto */
+            --giz-2: #9db0a9;     /* texto secundário */
+            --giz-3: #6e817a;     /* texto apagado */
+            --giz-amarelo: #f2c14e;
+            --giz-amarelo-forte: #f7d27a;
+            --st-disponivel: #5cc98f;
+            --st-uso: #6aa6f8;
+            --st-reservado: #b39bff;
+            --st-manutencao: #f0954a;
+            --st-avaria: #ef6b6b;
+            --st-desuso: #7d8b86;
+
+            /* variáveis antigas remapeadas para o tema */
+            --primary-color: var(--giz);
+            --secondary-color: var(--giz-2);
+            --accent-color: var(--giz-amarelo);
+            --success-color: #2f9e6a;
+            --warning-color: #c9772f;
+            --danger-color: #c94a4a;
+            --info-color: #4a86d4;
+            --light-color: var(--lousa-2);
+            --dark-color: var(--giz);
+            --white: var(--lousa-1);
+            --gray-light: var(--lousa-3);
+            --gray-medium: var(--giz-3);
+            --gray-dark: var(--giz-2);
+            --shadow: none;
+            --border-radius: 10px;
+            --transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+            color-scheme: dark;
+        }
+
+        * { font-family: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--lousa-0); color: var(--giz); line-height: 1.55; font-size: 16px; }
+        ::selection { background: rgba(242, 193, 78, .35); color: #fff; }
+        a { color: var(--giz-amarelo); }
+        h1, h2, h3, h4 { color: var(--giz); letter-spacing: -0.01em; }
+        .fas, .fa { font-family: 'Font Awesome 6 Free' !important; }
+        code, .scan-input, .return-items span, .ag-aparelhos span, .basket-table td:nth-child(3),
+        .lote-preview td, .scan-log li .t { font-family: ui-monospace, 'Cascadia Mono', 'Consolas', monospace !important; }
+
+        /* foco visível para teclado */
+        :focus-visible { outline: 2px solid var(--giz-amarelo); outline-offset: 2px; }
+
+        /* ---------- Cabeçalho ---------- */
+        header {
+            background: var(--lousa-1);
+            border-bottom: 1px solid var(--lousa-3);
+            box-shadow: none;
+            padding: 14px 0;
+            margin-bottom: 24px;
+            color: var(--giz);
+        }
+        .logo { font-size: 19px; font-weight: 700; color: var(--giz); }
+        .logo i { color: var(--giz-amarelo); }
+        .user-info { color: var(--giz-2); font-size: 15px; }
+        #currentUser { color: var(--giz); }
+        .logout-btn {
+            background: transparent !important;
+            border: 1px solid var(--lousa-4) !important;
+            color: var(--giz) !important;
+            padding: 7px 14px;
+            border-radius: 8px;
+        }
+        .logout-btn:hover { border-color: var(--giz-2) !important; background: var(--lousa-2) !important; }
+        .logout-btn[onclick="logout()"]:hover { border-color: var(--st-avaria) !important; color: var(--st-avaria) !important; }
+        .ver-como { background: var(--lousa-2); border-color: var(--lousa-4); color: var(--giz); }
+
+        /* ---------- Menu: faixa com sublinhado de giz ---------- */
+        .nav-tabs {
+            background: transparent;
+            border-bottom: 1px solid var(--lousa-3);
+            border-radius: 0;
+            margin-bottom: 24px;
+            gap: 4px;
+        }
+        .nav-tab {
+            color: var(--giz-2);
+            padding: 12px 16px;
+            min-width: 0;
+            flex: 0 1 auto;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -1px;
+            font-weight: 700;
+            font-size: 15px;
+        }
+        .nav-tab:hover { background: transparent; color: var(--giz); }
+        .nav-tab.active { background: transparent; color: var(--giz); border-bottom-color: var(--giz-amarelo); }
+        .nav-tab i { opacity: .8; }
+
+        /* ---------- Áreas de conteúdo ---------- */
+        .tab-content {
+            background: transparent;
+            box-shadow: none;
+            padding: 4px 0 0;
+        }
+        .tab-content.active { animation: none; }
+        .form-title {
+            color: var(--giz);
+            font-size: 24px;
+            border-bottom: 1px solid var(--lousa-3);
+            padding-bottom: 12px;
+            margin-bottom: 22px;
+        }
+        .form-title i { color: var(--giz-amarelo); }
+
+        /* ---------- Formulários ---------- */
+        .form-group label, .sep-retirada label { color: var(--giz-2); font-weight: 700; font-size: 14px; }
+        .form-control {
+            background-color: var(--lousa-2);
+            border: 1px solid var(--lousa-3);
+            color: var(--giz);
+            border-radius: 8px;
+        }
+        .form-control::placeholder { color: var(--giz-3); }
+        .form-control:focus { border-color: var(--giz-amarelo); box-shadow: 0 0 0 3px rgba(242, 193, 78, .18); }
+        .form-control:disabled, .form-control[readonly] { background-color: var(--lousa-1); color: var(--giz-2); }
+        select.form-control {
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239db0a9' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+        }
+        select.form-control option { background: var(--lousa-2); color: var(--giz); }
+        input[type="date"], input[type="time"] { color-scheme: dark; }
+        .auto-fill-label, .scan-help { color: var(--giz-3); }
+
+        /* ---------- Botões ---------- */
+        .btn { border-radius: 8px; font-weight: 700; padding: 11px 20px; }
+        .btn-primary { background: var(--giz-amarelo); color: #1c1606; }
+        .btn-primary:hover { background: var(--giz-amarelo-forte); }
+        .btn-success { background: #2f9e6a; color: #fff; }
+        .btn-success:hover { background: #38b47a; }
+        .btn-secondary { background: var(--lousa-2); color: var(--giz); border: 1px solid var(--lousa-4); }
+        .btn-secondary:hover { background: var(--lousa-3); }
+        .btn-danger { background: transparent; color: var(--st-avaria); border: 1px solid rgba(239, 107, 107, .5); }
+        .btn-danger:hover { background: rgba(239, 107, 107, .12); }
+        .btn:disabled { opacity: .45; cursor: not-allowed; }
+        .action-btn { border: 1px solid var(--lousa-4); background: var(--lousa-2); color: var(--giz); border-radius: 6px; }
+        .action-btn:hover { border-color: var(--giz-2); }
+        .edit-btn { color: var(--giz-amarelo); }
+        .delete-btn { color: var(--st-avaria); }
+        .info-btn { color: var(--st-uso); }
+        .qr-button { background: var(--lousa-2); color: var(--giz-amarelo); border: 1px solid var(--lousa-4); }
+        .add-equipment-btn { background: #2f9e6a; }
+        .remove-equipment-btn { background: transparent; border: 1px solid rgba(239,107,107,.6); color: var(--st-avaria); }
+
+        /* ---------- Tabelas ---------- */
+        .data-table { border: 1px solid var(--lousa-3); border-radius: 10px; border-collapse: separate; border-spacing: 0; overflow: hidden; background: var(--lousa-1); }
+        .data-table th {
+            background: var(--lousa-2);
+            color: var(--giz-2);
+            text-transform: none;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0;
+            border-bottom: 1px solid var(--lousa-3);
+        }
+        .data-table td { border-bottom: 1px solid var(--lousa-3); color: var(--giz); }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tbody tr:hover { background: rgba(255, 255, 255, .025); }
+        /* Registros: marca lateral em vez de fundo chapado */
+        .data-table tr.not-returned, .data-table tr.returned, .data-table tr.partial-return {
+            background-color: transparent !important;
+            color: var(--giz) !important;
+            font-weight: 400;
+        }
+        .data-table tr.not-returned td:first-child { box-shadow: inset 4px 0 0 var(--st-avaria); }
+        .data-table tr.partial-return td:first-child { box-shadow: inset 4px 0 0 var(--st-manutencao); }
+        .data-table tr.returned td:first-child { box-shadow: inset 4px 0 0 var(--st-disponivel); }
+        .data-table tr.not-returned { background-color: rgba(239, 107, 107, .06) !important; }
+        .data-table tr.partial-return, .data-table tr.partial-return td { background-color: rgba(240, 149, 74, .07) !important; color: var(--giz) !important; }
+
+        /* ---------- Etiquetas de status ---------- */
+        .badge { font-weight: 700; padding: 3px 10px; border: 1px solid transparent; }
+        .badge-success { background: rgba(92, 201, 143, .14); color: var(--st-disponivel); border-color: rgba(92, 201, 143, .35); }
+        .badge-primary, .badge-info { background: rgba(106, 166, 248, .14); color: var(--st-uso); border-color: rgba(106, 166, 248, .35); }
+        .badge-warning { background: rgba(240, 149, 74, .14); color: var(--st-manutencao); border-color: rgba(240, 149, 74, .35); }
+        .badge-danger { background: rgba(239, 107, 107, .14); color: var(--st-avaria); border-color: rgba(239, 107, 107, .35); }
+        .partial-return-label { background: rgba(240, 149, 74, .16); color: var(--st-manutencao); border: 1px solid rgba(240,149,74,.4); }
+
+        /* ---------- Painéis, filtros, cards ---------- */
+        .card, .chart-container, .filter-container {
+            background: var(--lousa-1);
+            border: 1px solid var(--lousa-3);
+            box-shadow: none;
+        }
+        .card:hover { transform: none; box-shadow: none; border-color: var(--lousa-4); }
+        .card-title { color: var(--giz-2); font-weight: 700; }
+        .card-body { color: var(--giz); font-size: 34px; font-variant-numeric: tabular-nums; }
+        .card-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--lousa-2) !important; }
+        .card-icon.primary { color: var(--st-uso); }
+        .card-icon.success { color: var(--st-disponivel); }
+        .card-icon.warning { color: var(--st-manutencao); }
+        .card-icon.danger { color: var(--st-avaria); }
+        .equipment-counters span { background: var(--lousa-2); border: 1px solid var(--lousa-3); color: var(--giz-2); }
+        .equipment-counters strong { color: var(--giz); }
+        .registration-codes { background: var(--lousa-1); border: 1px solid var(--lousa-3); }
+        .code-item { background: var(--lousa-2); color: var(--giz); border: 1px solid var(--lousa-4); }
+        .obs-cell, .ag-obs { color: var(--giz-2); }
+        .history-item { border-bottom-color: var(--lousa-3); }
+        .history-item:hover { background: var(--lousa-1); }
+
+        /* ---------- Janelas ---------- */
+        .modal, #signupModal, #passwordModal { background: rgba(5, 9, 8, .72) !important; backdrop-filter: blur(2px); }
+        .modal-content { background: var(--lousa-1); border: 1px solid var(--lousa-4); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
+        .modal-header, .modal-footer { border-color: var(--lousa-3); }
+        .modal-title { color: var(--giz); }
+        .modal-close { color: var(--giz-2); }
+        .modal-close:hover { color: var(--giz); }
+
+        /* ---------- Login ---------- */
+        #loginScreen .card, #signupModal .card, #passwordModal .card {
+            background: var(--lousa-1);
+            border: 1px solid var(--lousa-3);
+            padding: 34px 30px;
+        }
+        #loginScreen h2 { font-size: 26px; }
+        #loginScreen h2::before {
+            content: '';
+            display: block;
+            width: 44px; height: 4px;
+            margin: 0 auto 18px;
+            border-radius: 2px;
+            background: var(--giz-amarelo);
+        }
+        #loginScreen p, #signupModal p { color: var(--giz-2); }
+        #loginError, #passwordMsg, #signupMsg[style*="c0392b"] { color: var(--st-avaria) !important; }
+        #loginScreen p[style*="border-top"] { border-top-color: var(--lousa-3) !important; }
+
+        /* ---------- Leitor de QR Code: o destaque do sistema ---------- */
+        .scanner-panel, .sep-panel {
+            background: var(--lousa-1);
+            border: 1px solid var(--lousa-4);
+            border-radius: 12px;
+            transition: border-color .25s ease, box-shadow .25s ease;
+        }
+        .scanner-head .title, .sep-titulo { color: var(--giz); }
+        .scanner-head .title i { color: var(--giz-amarelo); }
+        .scan-input {
+            background: var(--lousa-0) !important;
+            border: 1px solid var(--lousa-4) !important;
+            color: var(--giz) !important;
+            font-size: 22px !important;
+            padding: 16px 18px !important;
+            letter-spacing: .04em;
+        }
+        .scan-input:focus {
+            border-color: var(--giz-amarelo) !important;
+            box-shadow: 0 0 0 4px rgba(242, 193, 78, .16), inset 0 0 24px rgba(242, 193, 78, .05) !important;
+        }
+        .scanner-panel.ok    { border-color: var(--st-disponivel); box-shadow: 0 0 0 3px rgba(92, 201, 143, .18); background: var(--lousa-1); }
+        .scanner-panel.warn  { border-color: var(--st-manutencao); box-shadow: 0 0 0 3px rgba(240, 149, 74, .18); background: var(--lousa-1); }
+        .scanner-panel.error { border-color: var(--st-avaria); box-shadow: 0 0 0 3px rgba(239, 107, 107, .2); background: var(--lousa-1); }
+        .scan-status { color: var(--giz-2); }
+        .scan-status.ok { color: var(--st-disponivel); }
+        .scan-status.warn { color: var(--st-manutencao); }
+        .scan-status.error { color: var(--st-avaria); }
+        .scan-status strong { color: var(--giz); }
+        .scan-log li { border-bottom-color: var(--lousa-3); color: var(--giz-2); }
+        .scan-log li .t { color: var(--giz-3); }
+        .scan-mode label { background: var(--lousa-2); border-color: var(--lousa-4); color: var(--giz-2); font-weight: 700; }
+        .scan-mode label:has(input:checked) { background: var(--giz-amarelo); border-color: var(--giz-amarelo); color: #1c1606; }
+        .scan-mode label.devolucao:has(input:checked) { background: var(--st-disponivel); border-color: var(--st-disponivel); color: #08261a; }
+        .scan-mode label.avaria:has(input:checked) { background: var(--st-manutencao); border-color: var(--st-manutencao); color: #2b1505; }
+
+        /* Lista da retirada / devolução */
+        .scan-basket { background: var(--lousa-1); border: 1px solid var(--lousa-4); }
+        .basket-head { background: var(--lousa-2); border-bottom: 1px solid var(--lousa-3); }
+        .basket-count { color: var(--giz-amarelo); font-variant-numeric: tabular-nums; }
+        .basket-label { color: var(--giz); }
+        .basket-summary { color: var(--giz-2); }
+        .basket-summary span { background: var(--lousa-3); color: var(--giz); }
+        .basket-table { border: none; border-radius: 0; }
+        .basket-table tr.latest td { background: rgba(92, 201, 143, .1); color: var(--giz); }
+        .basket-table .rm { color: var(--st-avaria); border-color: rgba(239,107,107,.6); background: transparent; }
+        .basket-table .rm:hover { background: var(--st-avaria); color: #fff; }
+        .return-panel { background: var(--lousa-2); border-color: var(--lousa-3); }
+        .return-panel h4 { color: var(--giz-2); }
+        .return-teacher { color: var(--giz-amarelo); }
+        .return-meta { color: var(--giz-2); }
+        .return-count { color: var(--giz); font-variant-numeric: tabular-nums; }
+        .return-progress { background: var(--lousa-0); }
+        .return-progress > div { background: var(--st-disponivel); }
+        .return-items .pend { background: rgba(239,107,107,.1); color: var(--st-avaria); border-color: rgba(239,107,107,.35); }
+        .return-items .ok { background: rgba(92,201,143,.1); color: var(--st-disponivel); border-color: rgba(92,201,143,.35); }
+        .return-items .last { background: var(--st-disponivel); color: #08261a; }
+        .open-list td { border-bottom-color: var(--lousa-3); }
+        .open-list tr:hover td { background: var(--lousa-3); }
+        .open-list tr.sel td { background: rgba(92,201,143,.12); }
+        .return-back { color: var(--giz-amarelo); }
+        .sep-item button { color: var(--st-avaria); }
+        .lote-preview { background: var(--lousa-2); border-color: var(--lousa-3); color: var(--giz-2); }
+        .lote-preview strong { color: var(--giz); }
+        .lote-preview td { border-bottom-color: var(--lousa-3); color: var(--giz); }
+        .lote-preview .dup { color: var(--st-avaria); }
+        .sync-status.ok { background: rgba(92,201,143,.14); color: var(--st-disponivel); }
+        .sync-status.busy { background: var(--lousa-2); color: var(--giz-2); }
+        .sync-status.error { background: rgba(239,107,107,.16); color: var(--st-avaria); }
+        .aviso-ver-como { background: rgba(242,193,78,.1); border-color: rgba(242,193,78,.45); color: var(--giz-amarelo-forte); }
+
+        /* ---------- Agendamentos ---------- */
+        .agenda-form { background: var(--lousa-1); border: 1px solid var(--lousa-3); }
+        .ag-dow { color: var(--giz-3); }
+        .ag-day { background: var(--lousa-1); border-color: var(--lousa-3); }
+        .ag-day:hover { border-color: var(--giz-3); }
+        .ag-day.passado { background: transparent; opacity: .55; }
+        .ag-day.hoje { border: 1px solid var(--giz-amarelo); }
+        .ag-day.hoje .ag-num { color: var(--giz-amarelo); }
+        .ag-day.sel { box-shadow: 0 0 0 2px var(--giz-amarelo); }
+        .ag-num { color: var(--giz-2); }
+        .ag-chip { background: var(--lousa-2); color: var(--giz); }
+        .ag-chip.meu { background: rgba(242,193,78,.12); color: var(--giz-amarelo-forte); }
+        .ag-mais, .ag-dica { color: var(--giz-3); }
+        .ag-legenda { color: var(--giz-2); }
+        .ag-card { background: var(--lousa-1); border-color: var(--lousa-3); color: var(--giz); }
+        .ag-card.meu { background: rgba(242,193,78,.05); }
+        .ag-status { color: #111917 !important; }
+        .ag-aparelhos span { background: var(--lousa-2); border-color: var(--lousa-4); color: var(--giz); }
+        .aula-chk { background: var(--lousa-2); border-color: var(--lousa-4); color: var(--giz-2); }
+        .aula-chk:has(input:checked) { background: var(--giz-amarelo); border-color: var(--giz-amarelo); color: #1c1606; }
+        .ag-disp { color: var(--giz-2); }
+        .ag-disp.ok { color: var(--st-disponivel); }
+        .ag-disp.cheio { color: var(--st-avaria); }
+        .ag-disp strong { color: inherit; font-size: 17px; }
+
+        /* ---------- Termo: continua uma folha branca para imprimir e assinar ---------- */
+        .termo-container {
+            --primary-color: #1d2522;
+            --secondary-color: #44514c;
+            --dark-color: #1d2522;
+            --white: #ffffff;
+            --gray-light: #d5dcd9;
+            background: #fbfaf6;
+            color: #1d2522;
+            border: 1px solid var(--lousa-4);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+            border-radius: 6px;
+        }
+        .termo-container h1, .termo-container h2, .termo-container h3, .termo-container h4, .termo-container p,
+        .termo-container td, .termo-container span, .termo-container div { color: #1d2522; }
+        .termo-table th { background: #eceae3; color: #1d2522; }
+        .termo-table td, .termo-table th { border-color: #cfd6d3; }
+
+
+        /* superfícies antigas que ainda eram claras */
+        .register-form, .maintenance-form, .reservation-form, .reservation-fields, .reservation-detail,
+        .schedule-info, .history-details, .technical-support-form, .reservation-item, .calendar-container {
+            background: var(--lousa-1) !important;
+            border: 1px solid var(--lousa-3);
+            box-shadow: none;
+            color: var(--giz);
+        }
+        .register-form h3 { color: var(--giz) !important; }
+        .dropdown-list, .sub-modal { background: var(--lousa-2) !important; border: 1px solid var(--lousa-4); color: var(--giz); }
+        .dropdown-item { color: var(--giz); }
+        .dropdown-item:hover, .sub-modal-option:hover { background: var(--lousa-3) !important; }
+        .sub-modal-option { background: var(--lousa-1) !important; color: var(--giz); border: 1px solid var(--lousa-3); }
+        .ver-como option { background: var(--lousa-2); color: var(--giz); }
+        /* aulas 1ª–9ª: número centralizado */
+        .ag-aulas .aula-chk { display: flex; justify-content: center; align-items: center; margin: 0; position: relative; }
+        /* entrega parcial: tom mais discreto */
+        .data-table tr.partial-return, .data-table tr.partial-return td { background-color: rgba(240, 149, 74, .045) !important; }
+        .partial-return-label { display: inline-block; white-space: nowrap; }
+        @media (max-width: 768px) {
+            .ag-day { min-height: 56px; padding: 3px; }
+            .ag-chip { font-size: 0; height: 6px; padding: 0; margin: 2px 0 0; border-left-width: 0; border-radius: 3px; background: var(--giz-amarelo); }
+            .ag-chip.meu { background: var(--giz-amarelo); }
+            .agenda-cal-head h3 { font-size: 17px; text-align: center; }
+            .agenda-cal-head .btn { padding: 8px 10px; font-size: 13px; }
+            .logo { font-size: 17px; }
+        }
+        @media (max-width: 768px) {
+            .nav-tabs { overflow-x: auto; flex-wrap: nowrap; }
+            .nav-tab { white-space: nowrap; }
+            .header-content { flex-direction: column; gap: 10px; align-items: flex-start; }
+            .user-info { flex-wrap: wrap; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; animation: none !important; }
+        }
+        @media print {
+            body { background: #fff; color: #000; }
+        }
     </style>
 </head>
 <body>
@@ -1198,7 +1594,7 @@
     <div id="signupModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:9999; align-items:center; justify-content:center;">
         <div class="card" style="max-width:440px; width:90%; text-align:center;">
             <h3 style="margin-bottom:8px; color: var(--primary-color);">Primeiro acesso</h3>
-            <p style="font-size:14px; color:#555; margin-bottom:15px;">Use o seu e-mail institucional (@prof.educacao.sp.gov.br) e crie uma senha.</p>
+            <p style="font-size:14px; margin-bottom:15px;">Use o seu e-mail institucional (@prof.educacao.sp.gov.br) e crie uma senha.</p>
             <div class="form-group">
                 <label for="signupEmail">E-mail institucional</label>
                 <input type="email" id="signupEmail" class="form-control" autocomplete="username">
@@ -1251,7 +1647,7 @@
                     <span id="syncStatus" class="sync-status"></span>
                     <select id="verComo" class="ver-como" style="display:none" onchange="mudarVisao(this.value)" title="Ver o sistema como outro perfil"></select>
                     <span id="currentUser">Administrador</span>
-                    <button class="logout-btn" style="background:#2c7be5; margin-right:8px;" onclick="openPasswordModal()">Alterar senha</button>
+                    <button class="logout-btn" style="margin-right:8px;" onclick="openPasswordModal()">Alterar senha</button>
                     <button class="logout-btn" onclick="logout()">Sair</button>
                 </div>
             </div>
@@ -1300,10 +1696,10 @@
                         </div>
                         <div id="agendaCalendar" class="ag-grid"></div>
                         <div class="ag-legenda">
-                            <span style="border-color:#e67e22">Solicitado</span>
-                            <span style="border-color:#2980b9">Separado</span>
-                            <span style="border-color:#8e44ad">Retirado</span>
-                            <span style="border-color:#27ae60">Concluído</span>
+                            <span style="border-color:#f0954a">Solicitado</span>
+                            <span style="border-color:#6aa6f8">Separado</span>
+                            <span style="border-color:#b39bff">Retirado</span>
+                            <span style="border-color:#5cc98f">Concluído</span>
                         </div>
                         <div id="agendaDia" class="agenda-dia"></div>
                     </div>
@@ -3211,13 +3607,9 @@
                     labels: ['Em Uso', 'Disponíveis', 'Em Manutenção', 'Com Avarias'],
                     datasets: [{
                         data: [inUse, available, maintenance, damaged],
-                        backgroundColor: [
-                            '#3498db', // Em uso (azul)
-                            '#27ae60', // Disponível (verde)
-                            '#f39c12', // Manutenção (amarelo)
-                            '#e74c3c'  // Com avarias (vermelho)
-                        ],
-                        borderWidth: 1
+                        backgroundColor: ['#6aa6f8', '#5cc98f', '#f0954a', '#ef6b6b'],
+                        borderColor: '#18221f',
+                        borderWidth: 3
                     }]
                 },
                 options: {
@@ -3226,13 +3618,13 @@
                     plugins: {
                         legend: {
                             position: 'right',
+                            labels: { color: '#e6ece8', font: { family: 'Atkinson Hyperlegible', size: 14 } }
                         },
                         title: {
                             display: true,
                             text: 'Status dos Equipamentos',
-                            font: {
-                                size: 16
-                            }
+                            color: '#e6ece8',
+                            font: { family: 'Atkinson Hyperlegible', size: 16, weight: 'bold' }
                         }
                     }
                 }
@@ -5883,7 +6275,7 @@ Data: ${formatDate(reserve.date)}`);
             month: new Date().getMonth(), year: new Date().getFullYear(),
             selDate: null, sepId: null
         };
-        const AG_STATUS_COR = { 'Solicitado': '#e67e22', 'Separado': '#2980b9', 'Retirado': '#8e44ad', 'Concluído': '#27ae60', 'Cancelado': '#95a5a6' };
+        const AG_STATUS_COR = { 'Solicitado': '#f0954a', 'Separado': '#6aa6f8', 'Retirado': '#b39bff', 'Concluído': '#5cc98f', 'Cancelado': '#7d8b86' };
         const AG_ATIVOS = ['Solicitado', 'Separado', 'Retirado'];
 
         // ---------- Perfil (gestor x professor) ----------
