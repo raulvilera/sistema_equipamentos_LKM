@@ -1056,6 +1056,7 @@
         .scan-mode input:checked + span { color: #fff; }
         .scan-mode label:has(input:checked) { background: #3498db; border-color: #3498db; color: #fff; }
         .scan-mode label.devolucao:has(input:checked) { background: #27ae60; border-color: #27ae60; }
+        .scan-mode label.avaria:has(input:checked) { background: #e67e22; border-color: #e67e22; }
         .scan-input { font-size: 20px !important; font-family: monospace; letter-spacing: 1px; }
         .scan-status { margin-top: 8px; font-weight: 500; min-height: 24px; }
         .scan-status.ok { color: #1e8449; }
@@ -1729,6 +1730,7 @@
                             <div class="scan-mode">
                                 <label class="retirada"><input type="radio" name="scanMode" value="retirada" checked onchange="setScanMode(this.value)"> <i class="fas fa-sign-out-alt"></i> Retirada</label>
                                 <label class="devolucao"><input type="radio" name="scanMode" value="devolucao" onchange="setScanMode(this.value)"> <i class="fas fa-sign-in-alt"></i> Devolução</label>
+                                <label class="avaria"><input type="radio" name="scanMode" value="avaria" onchange="setScanMode(this.value)"> <i class="fas fa-exclamation-triangle"></i> Avaria</label>
                             </div>
                         </div>
                         <input type="text" id="scanInput" class="form-control scan-input" autocomplete="off" spellcheck="false"
@@ -4328,9 +4330,12 @@ Data: ${formatDate(reserve.date)}`);
             scanMode = mode;
             scanTargetRow = null;
             lastScan = { key: '', at: 0 }; // permite reler na hora o mesmo aparelho no novo modo
-            scanFeedback('ok', mode === 'retirada'
-                ? 'Modo <strong>RETIRADA</strong>: cada leitura adiciona o aparelho à lista abaixo.'
-                : 'Modo <strong>DEVOLUÇÃO</strong>: cada leitura dá baixa no aparelho na retirada em aberto.');
+            const msgs = {
+                retirada: 'Modo <strong>RETIRADA</strong>: cada leitura adiciona o aparelho à lista abaixo.',
+                devolucao: 'Modo <strong>DEVOLUÇÃO</strong>: cada leitura dá baixa no aparelho na retirada em aberto.',
+                avaria: 'Modo <strong>AVARIA</strong>: leia o QR Code do aparelho com defeito e descreva o problema. Se ele estiver emprestado, a devolução é feita junto.'
+            };
+            scanFeedback(mode === 'avaria' ? 'warn' : 'ok', msgs[mode]);
             focusScanInput();
         }
 
@@ -4357,6 +4362,7 @@ Data: ${formatDate(reserve.date)}`);
                 return;
             }
             if (scanMode === 'devolucao') scanReturn(found);
+            else if (scanMode === 'avaria') scanDamage(found);
             else scanWithdraw(found);
         }
 
@@ -4430,27 +4436,52 @@ Data: ${formatDate(reserve.date)}`);
                     `${escapeHtml(eq.id)} — sem retirada em aberto`);
                 return;
             }
-            const item = registro.equipment.find(it => codeKey(it.id) === codeKey(eq.id) && !it.returned);
-            item.returned = true;
-            item.returnedAt = new Date().toISOString();
             eq.status = 'Disponível';
-            logMov('Devolução', item.id, registro);
+            const r = markItemReturned(registro, eq.id);
+            let msg = `Devolvido: <strong>${escapeHtml(eq.id)}</strong> (${escapeHtml(type)}) — ${escapeHtml(registro.teacherName)}, ${escapeHtml(registro.studentClass)}. ${r.devolvidos}/${r.total} devolvidos.`;
+            msg += r.concluido ? ' <strong>Registro concluído.</strong>' : ' Faltam: ' + escapeHtml(r.faltam.join(', '));
+            updateRegistrosTable(); // também salva
+            scanFeedback('ok', msg, `${escapeHtml(eq.id)} — devolvido (${r.devolvidos}/${r.total})`);
+        }
 
+        // Marca um aparelho como devolvido numa retirada em aberto (e conclui o registro se for o último)
+        function markItemReturned(registro, eqId, obs) {
+            const item = registro.equipment.find(it => codeKey(it.id) === codeKey(eqId) && !it.returned);
+            if (item) {
+                item.returned = true;
+                item.returnedAt = new Date().toISOString();
+                logMov('Devolução', item.id, registro, obs);
+            }
             const total = registro.equipment.reduce((s, it) => s + (it.quantity || 1), 0);
             const devolvidos = registro.equipment.filter(it => it.returned).reduce((s, it) => s + (it.quantity || 1), 0);
             registro.returnedQuantity = devolvidos;
-            let msg = `Devolvido: <strong>${escapeHtml(eq.id)}</strong> (${escapeHtml(type)}) — ${escapeHtml(registro.teacherName)}, ${escapeHtml(registro.studentClass)}. ${devolvidos}/${total} devolvidos.`;
-            if (devolvidos >= total) {
+            const concluido = devolvidos >= total;
+            if (concluido) {
                 registro.returnDate = localDateISO();
                 registro.returnTime = localTimeHM();
                 registro.status = 'Entregue';
-                msg += ' <strong>Registro concluído.</strong>';
-            } else {
-                const faltam = registro.equipment.filter(it => !it.returned).map(it => it.id);
-                msg += ' Faltam: ' + escapeHtml(faltam.join(', '));
             }
-            updateRegistrosTable(); // também salva
-            scanFeedback('ok', msg, `${escapeHtml(eq.id)} — devolvido (${devolvidos}/${total})`);
+            return { total, devolvidos, concluido, faltam: registro.equipment.filter(it => !it.returned).map(it => it.id) };
+        }
+
+        // ---------- Avaria pela leitura do QR Code ----------
+        let damageContext = null;   // { id, registroId } enquanto a janela de avaria está aberta
+
+        function scanDamage(found) {
+            const { eq } = found;
+            const registro = findOpenRegistroFor(eq.id);
+            editEquipment(eq.id);
+            damageContext = { id: eq.id, registroId: registro ? registro.id : null };
+            document.getElementById('equipmentModalTitle').textContent = 'Registrar avaria — ' + eq.id;
+            document.getElementById('modal_equipmentCondition').value = 'Com avarias';
+            const notes = document.getElementById('modal_equipmentNotes');
+            if (notes.value && !/\n$/.test(notes.value)) notes.value += '\n';
+            notes.value += localDateISO().split('-').reverse().join('/') + ': ';
+            setEquipmentModalMsg('warn', registro
+                ? `Este aparelho está emprestado para <strong>${escapeHtml(registro.teacherName)}</strong> (${escapeHtml(registro.studentClass)}). Ao salvar, a <strong>devolução</strong> é registrada junto com a avaria.`
+                : 'Descreva o problema e clique em Salvar. Use <strong>Manutenção</strong> se ele for para conserto ou <strong>Desuso</strong> para dar baixa definitiva.');
+            scanFeedback('warn', `Avaria: <strong>${escapeHtml(eq.id)}</strong> — descreva o problema na janela aberta.`);
+            setTimeout(() => { notes.focus(); notes.setSelectionRange(notes.value.length, notes.value.length); }, 80);
         }
 
         // Volta para "Disponível" os aparelhos não devolvidos de um registro excluído/editado
@@ -4632,6 +4663,10 @@ Data: ${formatDate(reserve.date)}`);
                 const ok = isScannerSpeed(n, firstAt, lastAt);
                 buffer = '';
                 if (!ok) return false;
+                if (document.getElementById('register').classList.contains('active')) {
+                    handleCadastroScan(code);
+                    return true;
+                }
                 if (!document.getElementById('registration').classList.contains('active')) openTab('registration');
                 handleScan(code);
                 return true;
@@ -4811,11 +4846,12 @@ Data: ${formatDate(reserve.date)}`);
             };
         }
 
-        function logMov(acao, aparelhoId, registro) {
+        function logMov(acao, aparelhoId, registro, obs) {
             pendingMovs.push({
                 aparelho_id: aparelhoId,
                 acao,
                 registro_id: registro ? Number(registro.id) : null,
+                observacao: obs || null,
                 professor: registro ? registro.teacherName : null,
                 turma: registro ? registro.studentClass : null,
                 criado_em: new Date().toISOString()
@@ -5080,6 +5116,7 @@ Data: ${formatDate(reserve.date)}`);
         }
 
         function showAddEquipmentModal() {
+            damageContext = null;
             editingEquipmentId = null;
             idSuggested = false;
             document.getElementById('equipmentModalTitle').textContent = 'Cadastrar Novo Aparelho';
@@ -5102,6 +5139,7 @@ Data: ${formatDate(reserve.date)}`);
             const found = findEquipmentById(id);
             if (!found) { alert('Aparelho não encontrado.'); return; }
             const { type, eq } = found;
+            damageContext = null;
             editingEquipmentId = eq.id;
             idSuggested = false;
             document.getElementById('equipmentModalTitle').textContent = 'Editar Aparelho ' + eq.id;
@@ -5150,7 +5188,9 @@ Data: ${formatDate(reserve.date)}`);
                 const dup = allEquipmentUnique().find(x => codeKey(x.eq.serial) === codeKey(serial) && codeKey(x.eq.id) !== codeKey(editingEquipmentId || id));
                 if (dup && !confirm(`O nº de série ${serial} já está no aparelho ${dup.eq.id}. Salvar mesmo assim?`)) return;
             }
-            if (editingEquipmentId && existente && existente.eq.status === 'Em uso' && status !== 'Em uso') {
+            const ctx = damageContext && editingEquipmentId && codeKey(damageContext.id) === codeKey(editingEquipmentId) ? damageContext : null;
+            const statusAnterior = existente ? existente.eq.status : null;
+            if (!ctx && editingEquipmentId && existente && existente.eq.status === 'Em uso' && status !== 'Em uso') {
                 const aberto = findOpenRegistroFor(existente.eq.id);
                 if (aberto && !confirm(`${existente.eq.id} está em uma retirada em aberto (${aberto.teacherName}). Mudar o status assim mesmo? O ideal é fazer a devolução pelo leitor.`)) return;
             }
@@ -5174,14 +5214,51 @@ Data: ${formatDate(reserve.date)}`);
             if (!equipamentos[tipo]) equipamentos[tipo] = [];
             equipamentos[tipo].push({ id: row.id, serial: serial, status, location: local, registrationDate: dataReg || '', notes: obs });
             syncedStatus.set(row.id, status);
+
+            // Avaria lida de aparelho emprestado: registra a devolução junto
+            let registroAvaria = null, devolucaoMsg = '';
+            if (ctx && ctx.registroId) {
+                registroAvaria = registros.find(r => r.id === ctx.registroId && !r.returnDate) || null;
+                if (registroAvaria) {
+                    const r = markItemReturned(registroAvaria, row.id, 'Devolvido com avaria: ' + obs);
+                    devolucaoMsg = ` Devolução registrada (${escapeHtml(registroAvaria.teacherName)}: ${r.devolvidos}/${r.total}${r.concluido ? ', registro concluído' : ''}).`;
+                    updateRegistrosTable();
+                }
+            }
+            // Histórico: avaria, manutenção, baixa ou liberação
+            const acoes = { 'Com avarias': 'Avaria', 'Manutenção': 'Manutenção', 'Desuso': 'Baixa', 'Disponível': 'Liberado' };
+            if (editingEquipmentId && statusAnterior !== status && acoes[status]) {
+                logMov(acoes[status], row.id, registroAvaria, obs);
+            }
             persistData();
+            damageContext = null;
 
             const novo = !editingEquipmentId;
             closeModal('addEquipmentModal');
+            if (ctx) {
+                scanFeedback('ok', `Registrado: <strong>${escapeHtml(row.id)}</strong> — ${escapeHtml(status)}.${devolucaoMsg} Pode ler o próximo.`,
+                    `${escapeHtml(row.id)} — ${escapeHtml(status)}${obs ? ': ' + escapeHtml(obs.split('\n').pop()) : ''}`);
+                setTimeout(focusScanInput, 50);
+            }
             loadEquipmentTable();
             try { loadHistory(); } catch (e) {}
             try { generateReport(); } catch (e) {}
             if (novo && confirm(`Aparelho ${row.id} cadastrado. Imprimir a etiqueta QR agora?`)) printQrLabelsFor([row.id]);
+        }
+
+        // Na aba Cadastro, ler um QR Code abre a ficha do aparelho para editar (avaria, baixa…)
+        function handleCadastroScan(code) {
+            const found = findEquipmentByScan(code);
+            if (found) {
+                beep('ok');
+                editEquipment(found.eq.id);
+                setEquipmentModalMsg('', 'Aparelho lido pelo QR Code. Altere o status (ex.: <strong>Com avarias</strong>) e as observações.');
+            } else {
+                beep('warn');
+                showAddEquipmentModal();
+                document.getElementById('modal_equipmentId').value = String(code).trim();
+                setEquipmentModalMsg('warn', `O código <strong>${escapeHtml(code)}</strong> não está cadastrado. Preencha os dados para cadastrar este aparelho.`);
+            }
         }
 
         // Etiquetas de aparelhos específicos (ex.: o que acabou de ser cadastrado)
