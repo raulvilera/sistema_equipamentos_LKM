@@ -1699,7 +1699,7 @@
                             </div>
                         </div>
                         <input type="text" id="scanInput" class="form-control scan-input" autocomplete="off" spellcheck="false"
-                               placeholder="Aponte o leitor para o QR Code do aparelho...">
+                               placeholder="Aponte o leitor para o QR Code do aparelho (ou digite o código e tecle Enter)">
                         <div id="scanStatus" class="scan-status">Leitor pronto. Na Retirada, cada leitura adiciona o aparelho à lista abaixo.</div>
                         <ul id="scanLog" class="scan-log"></ul>
                         <div class="scan-help">O QR Code contém o Nº de identificação do aparelho (ex.: CB-028). Também aceita o Nº de série. Etiquetas: aba Histórico → "Imprimir etiquetas QR".</div>
@@ -4169,7 +4169,7 @@ Data: ${formatDate(reserve.date)}`);
         let scanTargetRow = null;          // linha escolhida pelo botão "Ler QR Code"
         let lastScan = { key: '', at: 0 }; // evita leitura dupla do mesmo código
         const SCAN_REPEAT_MS = 2500;       // ignora o mesmo código lido de novo em 2,5 s
-        const SCAN_MAX_MS_PER_CHAR = 35;   // acima disso é digitação humana
+        const SCAN_MAX_MS_PER_CHAR = 45;   // acima disso é digitação humana
 
         function localDateISO() {
             const d = new Date();
@@ -4432,21 +4432,62 @@ Data: ${formatDate(reserve.date)}`);
         }
 
         // ---------- Captura do teclado (o leitor "digita" o código) ----------
+        // Funciona com leitores que terminam a leitura com ENTER, com TAB ou sem
+        // nada: quando a "digitação" rápida para por um instante, a leitura é processada.
+        const SCAN_IDLE_MS = 150;          // pausa que indica o fim da leitura
+        const SCAN_MIN_CHARS = 4;
+        let swallowEnterUntil = 0;         // ignora o ENTER que alguns leitores mandam depois
+
         (function setupScannerCapture() {
-            let buffer = '', firstAt = 0, lastAt = 0;
+            let buffer = '', firstAt = 0, lastAt = 0, globalTimer = null;
+
+            function isScannerSpeed(n, first, last) {
+                return n >= SCAN_MIN_CHARS && (last - first) / Math.max(1, n - 1) <= SCAN_MAX_MS_PER_CHAR;
+            }
 
             document.addEventListener('DOMContentLoaded', () => {
                 const input = document.getElementById('scanInput');
                 if (!input) return;
+                let tFirst = 0, tLast = 0, nChars = 0, prevLen = 0, idleTimer = null;
+
+                function processInput() {
+                    clearTimeout(idleTimer);
+                    const v = input.value.trim();
+                    input.value = ''; prevLen = 0; nChars = 0;
+                    if (v) handleScan(v);
+                }
+
                 input.addEventListener('keydown', e => {
                     if (e.key === 'Enter' || e.key === 'Tab') {
-                        if (!input.value.trim()) return;
+                        if (!input.value.trim()) { if (e.key === 'Tab') e.preventDefault(); return; }
                         e.preventDefault();
-                        const v = input.value;
-                        input.value = '';
-                        handleScan(v);
+                        processInput();
                     }
                 });
+
+                input.addEventListener('input', () => {
+                    const now = performance.now();
+                    const len = input.value.length;
+                    const added = len - prevLen;
+                    prevLen = len;
+                    if (!len) { nChars = 0; clearTimeout(idleTimer); return; }
+                    if (added <= 0) return; // apagando
+                    if (nChars === 0 || now - tLast > 300) { tFirst = now; nChars = 0; }
+                    nChars += added; tLast = now;
+                    clearTimeout(idleTimer);
+                    idleTimer = setTimeout(() => {
+                        const colado = nChars >= SCAN_MIN_CHARS && tLast === tFirst; // tudo de uma vez
+                        if (colado || isScannerSpeed(nChars, tFirst, tLast)) {
+                            swallowEnterUntil = performance.now() + 600;
+                            processInput();
+                        } else {
+                            const st = document.getElementById('scanStatus');
+                            st.className = 'scan-status';
+                            st.innerHTML = 'Código digitado à mão: pressione <strong>Enter</strong> para confirmar.';
+                        }
+                    }, SCAN_IDLE_MS);
+                });
+
                 // Mantém o cursor no campo do leitor quando se clica numa área vazia da aba
                 document.addEventListener('click', e => {
                     if (!document.getElementById('registration').classList.contains('active')) return;
@@ -4456,9 +4497,29 @@ Data: ${formatDate(reserve.date)}`);
                 });
             });
 
+            function processGlobal() {
+                clearTimeout(globalTimer);
+                const n = buffer.length;
+                const code = buffer;
+                const ok = isScannerSpeed(n, firstAt, lastAt);
+                buffer = '';
+                if (!ok) return false;
+                if (!document.getElementById('registration').classList.contains('active')) openTab('registration');
+                handleScan(code);
+                return true;
+            }
+
             // Leitura feita sem o campo focado (em qualquer aba): detecta a
-            // "digitação" muito rápida terminada em ENTER e manda para o Registro.
+            // "digitação" muito rápida e manda para o Registro.
             document.addEventListener('keydown', e => {
+                // ENTER/TAB que chega logo depois de uma leitura já processada: não deixa
+                // "clicar" num botão focado nem pular de campo.
+                if ((e.key === 'Enter' || e.key === 'Tab') && performance.now() < swallowEnterUntil) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    swallowEnterUntil = 0;
+                    return;
+                }
                 const t = e.target;
                 if (t && t.id === 'scanInput') return;
                 const tag = (t && t.tagName || '').toLowerCase();
@@ -4469,14 +4530,7 @@ Data: ${formatDate(reserve.date)}`);
 
                 const now = performance.now();
                 if (e.key === 'Enter' || e.key === 'Tab') {
-                    const n = buffer.length;
-                    if (n >= 3 && (lastAt - firstAt) / Math.max(1, n - 1) <= SCAN_MAX_MS_PER_CHAR) {
-                        e.preventDefault();
-                        const code = buffer;
-                        buffer = '';
-                        if (!document.getElementById('registration').classList.contains('active')) openTab('registration');
-                        handleScan(code);
-                    }
+                    if (buffer && processGlobal()) e.preventDefault();
                     buffer = '';
                     return;
                 }
@@ -4484,6 +4538,11 @@ Data: ${formatDate(reserve.date)}`);
                 if (now - lastAt > 100) { buffer = ''; firstAt = now; }
                 buffer += e.key;
                 lastAt = now;
+                // leitor sem ENTER: processa quando a digitação rápida para
+                clearTimeout(globalTimer);
+                globalTimer = setTimeout(() => {
+                    if (processGlobal()) swallowEnterUntil = performance.now() + 600;
+                }, SCAN_IDLE_MS);
             }, true);
         })();
 
