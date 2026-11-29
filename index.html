@@ -1985,6 +1985,7 @@
                                     <th>Aparelho</th>
                                     <th>N° Identificação</th>
                                     <th>N° Série</th>
+                                    <th>Devolução</th>
                                 </tr>
                             </thead>
                             <tbody id="termoEquipmentTable">
@@ -1992,7 +1993,7 @@
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <td colspan="4" id="termoTotal" style="font-weight:bold;"></td>
+                                    <td colspan="5" id="termoTotal" style="font-weight:bold;"></td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -4076,7 +4077,17 @@ Data: ${formatDate(reserve.date)}`);
             alert('Dados enviados para Google Sheets com sucesso!');
         }
         
+        let termoRegistroId = null;
+
+        function dataHoraCurta(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d)) return '';
+            return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
         function updateTermo(registro) {
+            termoRegistroId = registro.id;
             document.getElementById('termoTeacherName').textContent = registro.teacherName;
             document.getElementById('termoClass').textContent = registro.studentClass;
             document.getElementById('termoClass2').textContent = registro.studentClass;
@@ -4098,12 +4109,15 @@ Data: ${formatDate(reserve.date)}`);
                     <td>${escapeHtml(eq.type)}</td>
                     <td>${escapeHtml(eq.id)}</td>
                     <td>${escapeHtml(eq.serial)}</td>
+                    <td>${eq.returned ? (dataHoraCurta(eq.returnedAt) || 'Devolvido') : 'Pendente'}</td>
                 `;
                 tableBody.appendChild(row);
             });
 
             // Linha de total (só o total de aparelhos, com o resumo por tipo)
-            document.getElementById('termoTotal').textContent = termoTotalTexto(registro.equipment);
+            const dev = registro.equipment.filter(it => it.returned).length;
+            document.getElementById('termoTotal').textContent = termoTotalTexto(registro.equipment)
+                + (registro.returnDate ? ' — todos devolvidos' : (dev ? ` — devolvidos: ${dev}, pendentes: ${registro.equipment.length - dev}` : ''));
         }
 
         function termoTotalTexto(lista) {
@@ -4143,14 +4157,15 @@ Data: ${formatDate(reserve.date)}`);
                     cells[0].textContent,
                     cells[1].textContent,
                     cells[2].textContent,
-                    cells[3].textContent
+                    cells[3].textContent,
+                    cells[4].textContent
                 ]);
             });
             
             doc.autoTable({
-                head: [['Nº', 'Aparelho', 'N° Identificação', 'N° Série']],
+                head: [['Nº', 'Aparelho', 'N° Identificação', 'N° Série', 'Devolução']],
                 body: tableData,
-                foot: [[{ content: document.getElementById('termoTotal').textContent, colSpan: 4 }]],
+                foot: [[{ content: document.getElementById('termoTotal').textContent, colSpan: 5 }]],
                 showFoot: 'lastPage',
                 startY: 95,
                 columnStyles: { 0: { cellWidth: 14 } }
@@ -4184,7 +4199,7 @@ Data: ${formatDate(reserve.date)}`);
                 
                 // Determinar a classe CSS com base no status de entrega
                 if (!registro.returnDate) {
-                    row.className = 'not-returned';
+                    row.className = registro.returnedQuantity > 0 ? 'partial-return' : 'not-returned';
                 } else {
                     // Verificar se foi uma entrega parcial
                     const totalWithdrawn = registro.equipment.reduce((sum, eq) => sum + eq.quantity, 0);
@@ -4208,7 +4223,11 @@ Data: ${formatDate(reserve.date)}`);
                     <td>${registro.room}</td>
                     <td>${getEquipmentSummary(registro.equipment)}</td>
                     <td>${formatDate(registro.withdrawalDate)} ${registro.withdrawalTime}</td>
-                    <td>${registro.returnDate ? formatDate(registro.returnDate) + ' ' + registro.returnTime : 'NÃO ENTREGOU'}</td>
+                    <td>${registro.returnDate
+                        ? formatDate(registro.returnDate) + ' ' + escapeHtml(registro.returnTime || '')
+                        : (registro.returnedQuantity > 0
+                            ? `${registro.returnedQuantity} de ${totalWithdrawn} devolvidos<br><small>Faltam: ${escapeHtml(registro.equipment.filter(it => !it.returned).map(it => it.id).join(', '))}</small>`
+                            : 'NÃO ENTREGOU')}</td>
                     <td>${registro.registrant}</td>
                     <td>
                         ${!registro.returnDate ?
@@ -4221,6 +4240,9 @@ Data: ${formatDate(reserve.date)}`);
                         }
                     </td>
                     <td>
+                        <button class="action-btn info-btn" title="Ver / baixar termo" onclick="showTermo(${registro.id})">
+                            <i class="fas fa-file-alt"></i>
+                        </button>
                         <button class="action-btn edit-btn" onclick="editRegistro(${registro.id})">
                             <i class="fas fa-edit"></i>
                         </button>
@@ -4233,6 +4255,21 @@ Data: ${formatDate(reserve.date)}`);
             });
             persistData();
             try { renderReturnPanel(); } catch (e) {}
+            // Termo aberto na tela acompanha as devoluções
+            if (termoRegistroId && document.getElementById('termoContainer').style.display === 'block') {
+                const rt = registros.find(r => r.id === termoRegistroId);
+                if (rt) updateTermo(rt);
+            }
+        }
+
+        // Abre o termo de um registro (para conferir ou baixar depois da devolução)
+        function showTermo(id) {
+            const r = registros.find(x => x.id === id);
+            if (!r) return;
+            updateTermo(r);
+            const c = document.getElementById('termoContainer');
+            c.style.display = 'block';
+            c.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function editRegistro(id) {
@@ -4953,6 +4990,9 @@ Data: ${formatDate(reserve.date)}`);
         let cloudReady = false;
         let cloudPushing = false, cloudDirty = false, cloudTimer = null, cloudRetryTimer = null;
         let cloudChannel = null, cloudReloadTimer = null;
+        let cloudLoaded = false;   // só envia ao banco depois da 1ª carga completa
+        let pushQueued = false;    // há envio agendado (debounce)
+        let localEpoch = 0;        // muda a cada alteração local; carga antiga não sobrescreve
         const syncedReg = new Map();     // id -> JSON da última versão gravada no banco
         const syncedStatus = new Map();  // id do aparelho -> status gravado no banco
         let pendingMovs = [];            // movimentações aguardando envio
@@ -5040,13 +5080,17 @@ Data: ${formatDate(reserve.date)}`);
             rows.forEach(a => syncedStatus.set(a.id, a.status));
         }
 
+        // Retorna false se os dados chegaram "velhos" (houve leitura/alteração local
+        // durante a carga); nesse caso nada é sobrescrito e a carga é refeita depois.
         async function cloudLoad() {
+            const epoch0 = localEpoch;
             const [ap, rg] = await Promise.all([
                 sb.from('aparelhos').select('id,tipo,serial,status,local,data_registro,observacoes'),
                 sb.from('registros').select('*').order('id', { ascending: true })
             ]);
             if (ap.error) throw ap.error;
             if (rg.error) throw rg.error;
+            if (cloudLoaded && (localEpoch !== epoch0 || hasLocalChangesPending())) return false;
 
             applyAparelhos(ap.data || []);
 
@@ -5067,11 +5111,16 @@ Data: ${formatDate(reserve.date)}`);
                 }));
             }
             registros = doBanco.concat(locais).sort((a, b) => a.id - b.id);
+            const primeiraCarga = !cloudLoaded;
+            cloudLoaded = true;
             refreshAllViews();
             if (locais.length || !localStorage.getItem(LS_MIGRADO)) {
                 await cloudPush();
                 localStorage.setItem(LS_MIGRADO, '1');
+            } else if (primeiraCarga && cloudDirty) {
+                await cloudPush();
             }
+            return true;
         }
 
         function refreshAllViews() {
@@ -5083,13 +5132,21 @@ Data: ${formatDate(reserve.date)}`);
         }
 
         function scheduleCloudPush() {
+            localEpoch++;
             if (!cloudReady) return;
+            pushQueued = true;
             clearTimeout(cloudTimer);
             cloudTimer = setTimeout(cloudPush, 300);
         }
 
+        function hasLocalChangesPending() {
+            return pushQueued || cloudPushing || cloudDirty || pendingMovs.length > 0;
+        }
+
         async function cloudPush() {
+            pushQueued = false;
             if (!cloudReady) return;
+            if (!cloudLoaded) { cloudDirty = true; return; }
             if (cloudPushing) { cloudDirty = true; return; }
             cloudPushing = true; cloudDirty = false;
             setSyncStatus('busy', '<i class="fas fa-sync fa-spin"></i> Salvando…');
@@ -5149,8 +5206,8 @@ Data: ${formatDate(reserve.date)}`);
         function scheduleCloudReload() {
             clearTimeout(cloudReloadTimer);
             cloudReloadTimer = setTimeout(async () => {
-                if (cloudPushing || cloudDirty || pendingMovs.length) { scheduleCloudReload(); return; }
-                try { await cloudLoad(); } catch (e) { console.error(e); }
+                if (hasLocalChangesPending()) { scheduleCloudReload(); return; }
+                try { if (!(await cloudLoad())) scheduleCloudReload(); } catch (e) { console.error(e); }
             }, 800);
         }
 
@@ -5178,6 +5235,7 @@ Data: ${formatDate(reserve.date)}`);
 
         function stopCloudSync() {
             cloudReady = false;
+            cloudLoaded = false;
             clearTimeout(cloudTimer); clearTimeout(cloudRetryTimer); clearTimeout(cloudReloadTimer);
             if (cloudChannel) { try { sb.removeChannel(cloudChannel); } catch (e) {} cloudChannel = null; }
             setSyncStatus('', '');
