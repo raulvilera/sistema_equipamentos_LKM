@@ -8,6 +8,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Gerador de QR Code (etiquetas dos aparelhos) -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         /* ===== VARIÁVEIS DE CORES ===== */
@@ -1028,6 +1030,46 @@
             font-size: 12px;
             font-weight: bold;
         }
+
+        /* ==== LEITOR DE QR CODE (scanner USB) ==== */
+        .scanner-panel {
+            background: #eef6ff;
+            border: 2px dashed var(--accent-color, #3498db);
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0 20px;
+        }
+        .scanner-panel.ok { border-color: #27ae60; background: #eafaf1; }
+        .scanner-panel.error { border-color: #e74c3c; background: #fdecea; }
+        .scanner-panel.warn { border-color: #f39c12; background: #fef5e7; }
+        .scanner-head {
+            display: flex; flex-wrap: wrap; align-items: center;
+            justify-content: space-between; gap: 10px; margin-bottom: 10px;
+        }
+        .scanner-head .title { font-size: 17px; color: #2c3e50; }
+        .scan-mode { display: flex; gap: 6px; }
+        .scan-mode label {
+            padding: 6px 14px; border-radius: 20px; cursor: pointer;
+            border: 1px solid #95a5a6; background: #fff; font-weight: 500; font-size: 14px;
+        }
+        .scan-mode input { display: none; }
+        .scan-mode input:checked + span { color: #fff; }
+        .scan-mode label:has(input:checked) { background: #3498db; border-color: #3498db; color: #fff; }
+        .scan-mode label.devolucao:has(input:checked) { background: #27ae60; border-color: #27ae60; }
+        .scan-input { font-size: 20px !important; font-family: monospace; letter-spacing: 1px; }
+        .scan-status { margin-top: 8px; font-weight: 500; min-height: 24px; }
+        .scan-status.ok { color: #1e8449; }
+        .scan-status.error { color: #c0392b; }
+        .scan-status.warn { color: #b9770e; }
+        .scan-log { list-style: none; margin: 8px 0 0; padding: 0; max-height: 160px; overflow-y: auto; font-size: 13px; }
+        .scan-log li { padding: 4px 0; border-bottom: 1px solid #dfe6ee; }
+        .scan-log li .t { color: #7f8c8d; margin-right: 6px; font-family: monospace; }
+        .scan-help { font-size: 12px; color: #7f8c8d; margin-top: 6px; }
+        .sync-status { font-size: 13px; padding: 4px 10px; border-radius: 14px; margin-right: 8px; white-space: nowrap; }
+        .sync-status:empty { display: none; }
+        .sync-status.ok { background: rgba(39,174,96,.2); }
+        .sync-status.busy { background: rgba(255,255,255,.15); }
+        .sync-status.error { background: #e74c3c; color: #fff; }
     </style>
 </head>
 <body>
@@ -1080,6 +1122,7 @@
                     Sistema de Gestão de Equipamentos
                 </div>
                 <div class="user-info">
+                    <span id="syncStatus" class="sync-status"></span>
                     <span id="currentUser">Administrador</span>
                     <button class="logout-btn" style="background:#2c7be5; margin-right:8px;" onclick="openPasswordModal()">Alterar senha</button>
                     <button class="logout-btn" onclick="logout()">Sair</button>
@@ -1645,7 +1688,23 @@
                     </div>
                     
                     <h3 style="margin: 20px 0 15px; color: var(--primary-color);">Equipamentos</h3>
-                    
+
+                    <!-- Leitor de QR Code (scanner USB Tomate MDK-102 ou similar) -->
+                    <div id="scannerPanel" class="scanner-panel">
+                        <div class="scanner-head">
+                            <div class="title"><i class="fas fa-barcode"></i> <strong>Leitor de QR Code</strong></div>
+                            <div class="scan-mode">
+                                <label class="retirada"><input type="radio" name="scanMode" value="retirada" checked onchange="setScanMode(this.value)"> <i class="fas fa-sign-out-alt"></i> Retirada</label>
+                                <label class="devolucao"><input type="radio" name="scanMode" value="devolucao" onchange="setScanMode(this.value)"> <i class="fas fa-sign-in-alt"></i> Devolução</label>
+                            </div>
+                        </div>
+                        <input type="text" id="scanInput" class="form-control scan-input" autocomplete="off" spellcheck="false"
+                               placeholder="Aponte o leitor para o QR Code do aparelho...">
+                        <div id="scanStatus" class="scan-status">Leitor pronto. Na Retirada, cada leitura adiciona o aparelho à lista abaixo.</div>
+                        <ul id="scanLog" class="scan-log"></ul>
+                        <div class="scan-help">O QR Code contém o Nº de identificação do aparelho (ex.: CB-028). Também aceita o Nº de série. Etiquetas: aba Histórico → "Imprimir etiquetas QR".</div>
+                    </div>
+
                     <div id="equipmentContainer">
                         <div class="equipment-row">
                             <div class="form-group">
@@ -1935,6 +1994,12 @@
                             <option value="HEAD SET">HEAD SET</option>
                             <option value="CAIXA DE SOM">CAIXA DE SOM</option>
                         </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>&nbsp;</label>
+                        <button class="btn btn-primary" onclick="printQrLabels()">
+                            <i class="fas fa-qrcode"></i> Imprimir etiquetas QR
+                        </button>
                     </div>
                 </div>
                 
@@ -2505,11 +2570,16 @@
 
         // Inicialização do sistema
         document.addEventListener('DOMContentLoaded', function() {
+            // Recupera registros e status dos aparelhos salvos neste navegador
+            loadPersistedData();
+
             // Configura data atual nos formulários
-            const today = new Date().toISOString().split('T')[0];
+            const today = localDateISO();
             document.getElementById('modal_registrationDate').value = today;
             document.getElementById('withdrawalDate').value = today;
-            document.getElementById('returnDate').value = today;
+            // Data/hora da entrega ficam em branco: a retirada fica "em aberto"
+            // até a devolução (feita pela leitura do QR Code ou manualmente).
+            document.getElementById('returnDate').value = '';
             document.getElementById('reservationDate').value = today;
             document.getElementById('reserveDate').value = today;
             
@@ -2524,7 +2594,7 @@
             // Calcula hora de término (1 hora depois)
             const endHours = (now.getHours() + 1) % 24;
             const endTime = `${endHours.toString().padStart(2, '0')}:${minutes}`;
-            document.getElementById('returnTime').value = time;
+            document.getElementById('returnTime').value = '';
             document.getElementById('reservationEndTime').value = endTime;
             
             // Preenche dropdown de professores
@@ -2587,7 +2657,9 @@
                 document.getElementById('mainSystem').style.display = 'block';
                 document.getElementById('currentUser').textContent = user.email;
                 updateDashboard();
+                startCloudSync();
             } else {
+                stopCloudSync();
                 currentUser = null;
                 document.getElementById('mainSystem').style.display = 'none';
                 document.getElementById('loginScreen').style.display = 'block';
@@ -2691,7 +2763,9 @@
             
             // Mostra a aba selecionada e marca como ativa
             document.getElementById(tabId).classList.add('active');
-            event.currentTarget.classList.add('active');
+            const navTab = document.querySelector(`.nav-tab[onclick="openTab('${tabId}')"]`);
+            if (navTab) navTab.classList.add('active');
+            if (tabId === 'registration') setTimeout(focusScanInput, 50);
             
             // Atualiza o conteúdo da aba se necessário
             if (tabId === 'dashboard') {
@@ -3778,6 +3852,22 @@ Data: ${formatDate(reserve.date)}`);
                 alert('Por favor, adicione pelo menos um equipamento válido.');
                 return;
             }
+
+            // Avisa se algum aparelho já consta como retirado e não devolvido
+            const emUso = equipmentList.filter(item => {
+                const found = findEquipmentById(item.id);
+                return found && found.eq.status === 'Em uso';
+            }).map(item => item.id);
+            if (emUso.length && !confirm('Atenção: ' + emUso.join(', ') + ' já consta(m) como "Em uso" (retirada sem devolução). Registrar mesmo assim?')) {
+                return;
+            }
+            const entregueAgora = !!returnDate;
+            equipmentList.forEach(item => {
+                item.returned = entregueAgora;
+                const found = findEquipmentById(item.id);
+                if (found) found.eq.status = entregueAgora ? 'Disponível' : 'Em uso';
+            });
+            const movPendentes = entregueAgora ? [] : equipmentList.map(item => item.id);
             
             // Criar registro
             const registro = {
@@ -3801,12 +3891,19 @@ Data: ${formatDate(reserve.date)}`);
             
             // Adicionar ao array de registros
             registros.push(registro);
+            movPendentes.forEach(id => logMov('Retirada', id, registro));
+            scanLogClear();
             
             // Atualizar a tabela de registros
             updateRegistrosTable();
             
             // Atualizar o termo de responsabilidade
             updateTermo(registro);
+
+            // Esvazia a lista de aparelhos para a próxima retirada pelo leitor
+            const eqContainer = document.getElementById('equipmentContainer');
+            eqContainer.innerHTML = '';
+            addEquipment();
             
             alert('Registro realizado com sucesso!');
             
@@ -3965,8 +4062,10 @@ Data: ${formatDate(reserve.date)}`);
                     <td>${registro.returnDate ? formatDate(registro.returnDate) + ' ' + registro.returnTime : 'NÃO ENTREGOU'}</td>
                     <td>${registro.registrant}</td>
                     <td>
-                        ${!registro.returnDate ? 
-                            '<span class="badge badge-danger">Não entregue</span>' : 
+                        ${!registro.returnDate ?
+                            (registro.returnedQuantity > 0 ?
+                                `<span class="partial-return-label">Entrega parcial (${registro.returnedQuantity}/${totalWithdrawn})</span>` :
+                                '<span class="badge badge-danger">Não entregue</span>') :
                             (totalReturned < totalWithdrawn ?
                                 '<span class="partial-return-label">Entrega parcial</span>' :
                                 '<span class="badge badge-success">Entregue</span>')
@@ -3983,11 +4082,13 @@ Data: ${formatDate(reserve.date)}`);
                 `;
                 tableBody.appendChild(row);
             });
+            persistData();
         }
-        
+
         function editRegistro(id) {
             const registro = registros.find(r => r.id === id);
             if (!registro) return;
+            releaseOpenItems(registro);
             
             // Preencher o formulário com os dados do registro
             document.getElementById('teacherName').value = registro.teacherName;
@@ -4050,42 +4151,642 @@ Data: ${formatDate(reserve.date)}`);
         
         function deleteRegistro(id) {
             if (!confirm('Tem certeza que deseja excluir este registro?')) return;
-            
+
+            const registro = registros.find(r => r.id === id);
+            if (registro) releaseOpenItems(registro);
             registros = registros.filter(r => r.id !== id);
             updateRegistrosTable();
             alert('Registro excluído com sucesso!');
         }
 
-        // Funções para QR Code
-        function readQRCode(button) {
-            // Em ambiente real, aqui seria a integração com leitor de QR Code
-            // Para demonstração, vamos simular a leitura de um equipamento aleatório
-            
-            const row = button ? button.closest('.equipment-row') : document.querySelector('.equipment-row');
-            const typeSelect = row.querySelector('select');
+        // =====================================================================
+        //  LEITOR DE QR CODE — scanner USB (Tomate MDK-102 ou similar)
+        //  O leitor funciona como um teclado: "digita" o conteúdo do QR Code
+        //  muito rápido e termina com ENTER. Este módulo captura essa digitação
+        //  e registra o aparelho na Retirada ou na Devolução.
+        // =====================================================================
+        let scanMode = 'retirada';
+        let scanTargetRow = null;          // linha escolhida pelo botão "Ler QR Code"
+        let lastScan = { key: '', at: 0 }; // evita leitura dupla do mesmo código
+        const SCAN_REPEAT_MS = 2500;       // ignora o mesmo código lido de novo em 2,5 s
+        const SCAN_MAX_MS_PER_CHAR = 35;   // acima disso é digitação humana
+
+        function localDateISO() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+        function localTimeHM() {
+            const d = new Date();
+            return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        }
+        function escapeHtml(v) {
+            return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Compara códigos ignorando maiúsculas, espaços e pontuação.
+        // Assim "CB-028", "cb028" e "CB'028" (teclado ABNT2 x leitor em layout EUA) são iguais.
+        function codeKey(v) {
+            return String(v == null ? '' : v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        }
+
+        // Extrai o código do texto lido (aceita texto simples, URL com ?id= ou JSON)
+        function extractScanCodes(raw) {
+            let s = String(raw || '').replace(/[\x00-\x1F\x7F]/g, '').trim();
+            if (!s) return [];
+            const url = s.match(/[?&](?:id|codigo|code|c)=([^&#]+)/i);
+            if (url) return [decodeURIComponent(url[1])];
+            if (s.startsWith('{')) {
+                try { const o = JSON.parse(s); return [o.id, o.codigo, o.serial].filter(Boolean); } catch (e) { /* segue */ }
+            }
+            return [s].concat(s.split(/[|;,\t]/).map(x => x.trim()).filter(Boolean));
+        }
+
+        function forEachEquipment(fn) {
+            for (const [tipo, lista] of Object.entries(equipamentos)) {
+                (lista || []).forEach(eq => fn(tipo, eq));
+            }
+        }
+
+        function findEquipmentById(id) {
+            const k = codeKey(id);
+            let result = null;
+            if (!k) return null;
+            forEachEquipment((tipo, eq) => { if (!result && codeKey(eq.id) === k) result = { type: tipo, eq }; });
+            return result;
+        }
+
+        // Procura primeiro pelo Nº de identificação; se não achar, pelo Nº de série
+        // (só quando o nº de série é único — há séries genéricas como "0" ou "2023").
+        function findEquipmentByScan(raw) {
+            const codes = extractScanCodes(raw);
+            for (const c of codes) {
+                const byId = findEquipmentById(c);
+                if (byId) return byId;
+            }
+            for (const c of codes) {
+                const k = codeKey(c);
+                if (k.length < 5) continue;
+                const matches = [];
+                forEachEquipment((tipo, eq) => { if (codeKey(eq.serial) === k) matches.push({ type: tipo, eq }); });
+                if (matches.length === 1) return matches[0];
+            }
+            return null;
+        }
+
+        // ---------- Feedback (mensagem, cor e bipe) ----------
+        let audioCtx = null;
+        function beep(kind) {
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                const seq = kind === 'ok' ? [[1046, 0.07]] : kind === 'warn' ? [[660, 0.09], [660, 0.09]] : [[300, 0.15], [200, 0.3]];
+                let t = audioCtx.currentTime;
+                seq.forEach(([freq, dur]) => {
+                    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    o.type = 'square'; o.frequency.value = freq; g.gain.value = 0.06;
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(t); o.stop(t + dur); t += dur + 0.05;
+                });
+            } catch (e) { /* navegador sem áudio */ }
+        }
+
+        let scanFlashTimer = null;
+        function scanFeedback(kind, message, logText) {
+            const panel = document.getElementById('scannerPanel');
+            const status = document.getElementById('scanStatus');
+            if (!panel || !status) return;
+            status.className = 'scan-status ' + kind;
+            status.innerHTML = message;
+            panel.classList.remove('ok', 'error', 'warn');
+            panel.classList.add(kind);
+            clearTimeout(scanFlashTimer);
+            scanFlashTimer = setTimeout(() => panel.classList.remove('ok', 'error', 'warn'), 1500);
+            beep(kind);
+            if (logText) {
+                const li = document.createElement('li');
+                const icon = kind === 'ok' ? '✅' : kind === 'warn' ? '⚠️' : '❌';
+                li.innerHTML = `<span class="t">${localTimeHM()}</span>${icon} ${logText}`;
+                const log = document.getElementById('scanLog');
+                log.insertBefore(li, log.firstChild);
+                while (log.children.length > 50) log.removeChild(log.lastChild);
+            }
+        }
+        function scanLogClear() {
+            const log = document.getElementById('scanLog');
+            if (log) log.innerHTML = '';
+        }
+
+        function setScanMode(mode) {
+            scanMode = mode;
+            scanTargetRow = null;
+            lastScan = { key: '', at: 0 }; // permite reler na hora o mesmo aparelho no novo modo
+            scanFeedback('ok', mode === 'retirada'
+                ? 'Modo <strong>RETIRADA</strong>: cada leitura adiciona o aparelho à lista abaixo.'
+                : 'Modo <strong>DEVOLUÇÃO</strong>: cada leitura dá baixa no aparelho na retirada em aberto.');
+            focusScanInput();
+        }
+
+        function focusScanInput() {
+            const input = document.getElementById('scanInput');
+            if (input && document.getElementById('registration').classList.contains('active')) input.focus();
+        }
+
+        // ---------- Processamento de uma leitura ----------
+        function handleScan(raw) {
+            const text = String(raw || '').trim();
+            if (!text) return;
+            const found = findEquipmentByScan(text);
+            const key = found ? codeKey(found.eq.id) : codeKey(text);
+            const now = Date.now();
+            if (key === lastScan.key && now - lastScan.at < SCAN_REPEAT_MS) {
+                return; // mesmo QR lido duas vezes seguidas: ignora em silêncio
+            }
+            lastScan = { key, at: now };
+
+            if (!found) {
+                scanFeedback('error', `Código <strong>${escapeHtml(text)}</strong> não encontrado no cadastro de aparelhos.`,
+                    `${escapeHtml(text)} — não cadastrado`);
+                return;
+            }
+            if (scanMode === 'devolucao') scanReturn(found);
+            else scanWithdraw(found);
+        }
+
+        function rowIsEmpty(row) {
+            return !row.querySelector('.form-group:nth-child(2) select').value;
+        }
+
+        function scanWithdraw(found) {
+            const { type, eq } = found;
+            const rows = Array.from(document.querySelectorAll('#equipmentContainer .equipment-row'));
+
+            // Já está na lista desta retirada?
+            const dup = rows.find(r => codeKey(r.querySelector('.form-group:nth-child(2) select').value) === codeKey(eq.id));
+            if (dup) {
+                scanFeedback('warn', `<strong>${escapeHtml(eq.id)}</strong> já está na lista desta retirada.`, `${escapeHtml(eq.id)} — já estava na lista`);
+                return;
+            }
+            if (eq.status === 'Em uso') {
+                const aberto = findOpenRegistroFor(eq.id);
+                const quem = aberto ? ` com <strong>${escapeHtml(aberto.teacherName)}</strong> (${escapeHtml(aberto.studentClass)})` : '';
+                scanFeedback('error', `<strong>${escapeHtml(eq.id)}</strong> consta como EM USO${quem}. Faça a devolução antes de retirar de novo.`,
+                    `${escapeHtml(eq.id)} — em uso, não adicionado`);
+                return;
+            }
+            if (eq.status === 'Manutenção' || eq.status === 'Com avarias' || eq.status === 'Desuso') {
+                scanFeedback('error', `<strong>${escapeHtml(eq.id)}</strong> está com status "${escapeHtml(eq.status)}" e não pode ser retirado.`,
+                    `${escapeHtml(eq.id)} — ${escapeHtml(eq.status)}`);
+                return;
+            }
+
+            // Usa a linha escolhida pelo botão "Ler QR Code", ou a primeira vazia, ou cria uma nova
+            let row = (scanTargetRow && scanTargetRow.isConnected && rowIsEmpty(scanTargetRow)) ? scanTargetRow : rows.find(rowIsEmpty);
+            if (!row) {
+                addEquipment();
+                const all = document.querySelectorAll('#equipmentContainer .equipment-row');
+                row = all[all.length - 1];
+            }
+            scanTargetRow = null;
+
+            const typeSelect = row.querySelector('.form-group:first-child select');
             const idSelect = row.querySelector('.form-group:nth-child(2) select');
-            const serialInput = row.querySelector('.form-group:nth-child(3) input');
-            const quantityInput = row.querySelector('.form-group:nth-child(4) input');
-            
-            // Selecionar um tipo aleatório
-            const types = Object.keys(equipamentos);
-            const randomType = types[Math.floor(Math.random() * types.length)];
-            
-            // Selecionar um equipamento aleatório desse tipo
-            const randomEquipment = equipamentos[randomType][Math.floor(Math.random() * equipamentos[randomType].length)];
-            
-            // Preencher os campos
-            typeSelect.value = randomType;
+            typeSelect.value = type;
             updateIdNumbers(typeSelect);
-            
-            // Aguardar um pouco para o dropdown ser preenchido
-            setTimeout(() => {
-                idSelect.value = randomEquipment.id;
-                fillSerial(idSelect);
-                
-                // Mostrar mensagem de sucesso
-                alert(`QR Code lido com sucesso! Equipamento: ${randomEquipment.id}`);
-            }, 100);
+            idSelect.value = eq.id;
+            fillSerial(idSelect);
+
+            const total = document.querySelectorAll('#equipmentContainer .equipment-row').length - Array.from(document.querySelectorAll('#equipmentContainer .equipment-row')).filter(rowIsEmpty).length;
+            scanFeedback('ok', `Adicionado: <strong>${escapeHtml(eq.id)}</strong> — ${escapeHtml(type)} (série ${escapeHtml(eq.serial)}). Total na lista: ${total}.`,
+                `${escapeHtml(eq.id)} — ${escapeHtml(type)} adicionado`);
+        }
+
+        function findOpenRegistroFor(eqId) {
+            const k = codeKey(eqId);
+            for (let i = registros.length - 1; i >= 0; i--) {
+                const r = registros[i];
+                if (r.returnDate) continue;
+                if ((r.equipment || []).some(it => codeKey(it.id) === k && !it.returned)) return r;
+            }
+            return null;
+        }
+
+        function scanReturn(found) {
+            const { type, eq } = found;
+            const registro = findOpenRegistroFor(eq.id);
+            if (!registro) {
+                if (eq.status === 'Em uso') eq.status = 'Disponível';
+                persistData();
+                scanFeedback('warn', `<strong>${escapeHtml(eq.id)}</strong> não tem retirada em aberto. Status marcado como Disponível.`,
+                    `${escapeHtml(eq.id)} — sem retirada em aberto`);
+                return;
+            }
+            const item = registro.equipment.find(it => codeKey(it.id) === codeKey(eq.id) && !it.returned);
+            item.returned = true;
+            item.returnedAt = new Date().toISOString();
+            eq.status = 'Disponível';
+            logMov('Devolução', item.id, registro);
+
+            const total = registro.equipment.reduce((s, it) => s + (it.quantity || 1), 0);
+            const devolvidos = registro.equipment.filter(it => it.returned).reduce((s, it) => s + (it.quantity || 1), 0);
+            registro.returnedQuantity = devolvidos;
+            let msg = `Devolvido: <strong>${escapeHtml(eq.id)}</strong> (${escapeHtml(type)}) — ${escapeHtml(registro.teacherName)}, ${escapeHtml(registro.studentClass)}. ${devolvidos}/${total} devolvidos.`;
+            if (devolvidos >= total) {
+                registro.returnDate = localDateISO();
+                registro.returnTime = localTimeHM();
+                registro.status = 'Entregue';
+                msg += ' <strong>Registro concluído.</strong>';
+            } else {
+                const faltam = registro.equipment.filter(it => !it.returned).map(it => it.id);
+                msg += ' Faltam: ' + escapeHtml(faltam.join(', '));
+            }
+            updateRegistrosTable(); // também salva
+            scanFeedback('ok', msg, `${escapeHtml(eq.id)} — devolvido (${devolvidos}/${total})`);
+        }
+
+        // Volta para "Disponível" os aparelhos não devolvidos de um registro excluído/editado
+        function releaseOpenItems(registro) {
+            if (registro.returnDate) return;
+            (registro.equipment || []).forEach(it => {
+                if (it.returned) return;
+                const f = findEquipmentById(it.id);
+                if (f && f.eq.status === 'Em uso') f.eq.status = 'Disponível';
+            });
+        }
+
+        // Botão "Ler QR Code" de cada linha: direciona a próxima leitura para essa linha
+        function readQRCode(button) {
+            const row = button ? button.closest('.equipment-row') : document.querySelector('#equipmentContainer .equipment-row');
+            if (scanMode !== 'retirada') {
+                document.querySelector('input[name="scanMode"][value="retirada"]').checked = true;
+                scanMode = 'retirada';
+            }
+            if (row && !rowIsEmpty(row)) {
+                // linha já preenchida: limpa para receber a nova leitura
+                const typeSelect = row.querySelector('.form-group:first-child select');
+                typeSelect.value = '';
+                updateIdNumbers(typeSelect);
+            }
+            scanTargetRow = row;
+            lastScan = { key: '', at: 0 };
+            scanFeedback('ok', 'Aguardando leitura… aponte o leitor para o QR Code do aparelho.');
+            focusScanInput();
+        }
+
+        // ---------- Captura do teclado (o leitor "digita" o código) ----------
+        (function setupScannerCapture() {
+            let buffer = '', firstAt = 0, lastAt = 0;
+
+            document.addEventListener('DOMContentLoaded', () => {
+                const input = document.getElementById('scanInput');
+                if (!input) return;
+                input.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' || e.key === 'Tab') {
+                        if (!input.value.trim()) return;
+                        e.preventDefault();
+                        const v = input.value;
+                        input.value = '';
+                        handleScan(v);
+                    }
+                });
+                // Mantém o cursor no campo do leitor quando se clica numa área vazia da aba
+                document.addEventListener('click', e => {
+                    if (!document.getElementById('registration').classList.contains('active')) return;
+                    if (e.target.closest('input, select, textarea, button, a, label, .modal')) return;
+                    if (window.getSelection && String(window.getSelection())) return;
+                    setTimeout(focusScanInput, 0);
+                });
+            });
+
+            // Leitura feita sem o campo focado (em qualquer aba): detecta a
+            // "digitação" muito rápida terminada em ENTER e manda para o Registro.
+            document.addEventListener('keydown', e => {
+                const t = e.target;
+                if (t && t.id === 'scanInput') return;
+                const tag = (t && t.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) { buffer = ''; return; }
+                const main = document.getElementById('mainSystem');
+                if (main && main.style.display === 'none') return;
+                if (document.querySelector('.modal[style*="flex"]')) return;
+
+                const now = performance.now();
+                if (e.key === 'Enter' || e.key === 'Tab') {
+                    const n = buffer.length;
+                    if (n >= 3 && (lastAt - firstAt) / Math.max(1, n - 1) <= SCAN_MAX_MS_PER_CHAR) {
+                        e.preventDefault();
+                        const code = buffer;
+                        buffer = '';
+                        if (!document.getElementById('registration').classList.contains('active')) openTab('registration');
+                        handleScan(code);
+                    }
+                    buffer = '';
+                    return;
+                }
+                if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey) return;
+                if (now - lastAt > 100) { buffer = ''; firstAt = now; }
+                buffer += e.key;
+                lastAt = now;
+            }, true);
+        })();
+
+        // ---------- Etiquetas com QR Code ----------
+        function qrSvg(text, cellSize) {
+            if (typeof qrcode === 'undefined') return '<div style="font-size:10px">QR indisponível (sem internet?)</div>';
+            const qr = qrcode(0, 'M');
+            qr.addData(String(text));
+            qr.make();
+            return qr.createSvgTag(cellSize || 3, 2);
+        }
+
+        function printQrLabels() {
+            const filtro = document.getElementById('historyEquipmentFilter').value;
+            const itens = [];
+            const vistos = new Set();
+            forEachEquipment((tipo, eq) => {
+                const k = codeKey(eq.id);
+                if ((filtro === 'all' || filtro === tipo) && !vistos.has(k)) { vistos.add(k); itens.push({ tipo, eq }); }
+            });
+            if (!itens.length) { alert('Nenhum aparelho para gerar etiqueta.'); return; }
+            const w = window.open('', '_blank');
+            if (!w) { alert('Permita pop-ups para este site para imprimir as etiquetas.'); return; }
+            const labels = itens.map(({ tipo, eq }) => `
+                <div class="label">
+                    <div class="qr">${qrSvg(eq.id, 3)}</div>
+                    <div class="info">
+                        <div class="id">${escapeHtml(eq.id)}</div>
+                        <div class="tipo">${escapeHtml(tipo)}</div>
+                        <div class="serie">S/N ${escapeHtml(eq.serial)}</div>
+                    </div>
+                </div>`).join('');
+            w.document.write(`<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8">
+                <title>Etiquetas QR — ${escapeHtml(filtro === 'all' ? 'Todos' : filtro)}</title>
+                <style>
+                    @page { size: A4; margin: 8mm; }
+                    body { font-family: Arial, sans-serif; margin: 0; }
+                    .sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+                    .label { border: 1px dashed #999; padding: 2mm; display: flex; align-items: center; gap: 2mm; height: 28mm; break-inside: avoid; }
+                    .qr svg { width: 24mm; height: 24mm; display: block; }
+                    .id { font-size: 15pt; font-weight: bold; }
+                    .tipo { font-size: 9pt; }
+                    .serie { font-size: 7pt; color: #444; word-break: break-all; }
+                    .bar { margin-bottom: 4mm; } @media print { .bar { display: none; } }
+                </style></head><body>
+                <div class="bar"><button onclick="window.print()">Imprimir</button> ${itens.length} etiqueta(s)</div>
+                <div class="sheet">${labels}</div></body></html>`);
+            w.document.close();
+        }
+
+        // ---------- Gravação no navegador (localStorage) ----------
+        const LS_REGISTROS = 'lkm_registros_v1';
+        const LS_STATUS = 'lkm_status_aparelhos_v1';
+
+        function persistData() {
+            try {
+                localStorage.setItem(LS_REGISTROS, JSON.stringify(registros));
+                const status = {};
+                forEachEquipment((tipo, eq) => { status[eq.id] = eq.status; });
+                localStorage.setItem(LS_STATUS, JSON.stringify(status));
+            } catch (e) { console.warn('Não foi possível salvar no navegador:', e); }
+            scheduleCloudPush();
+        }
+
+        function loadPersistedData() {
+            try {
+                const r = JSON.parse(localStorage.getItem(LS_REGISTROS) || 'null');
+                if (Array.isArray(r)) registros = r;
+                const status = JSON.parse(localStorage.getItem(LS_STATUS) || 'null');
+                if (status) forEachEquipment((tipo, eq) => { if (status[eq.id]) eq.status = status[eq.id]; });
+            } catch (e) { console.warn('Dados salvos inválidos, ignorando:', e); }
+        }
+
+        // ---------- Banco de dados (Supabase) ----------
+        // Tabelas: aparelhos (status atual), registros (retiradas/entregas)
+        // e movimentacoes (cada leitura de retirada/devolução).
+        // O navegador guarda uma cópia (localStorage) e envia ao banco só o que mudou.
+        let cloudReady = false;
+        let cloudPushing = false, cloudDirty = false, cloudTimer = null, cloudRetryTimer = null;
+        let cloudChannel = null, cloudReloadTimer = null;
+        const syncedReg = new Map();     // id -> JSON da última versão gravada no banco
+        const syncedStatus = new Map();  // id do aparelho -> status gravado no banco
+        let pendingMovs = [];            // movimentações aguardando envio
+        const LS_MIGRADO = 'lkm_migrado_supabase_v1';
+
+        function setSyncStatus(kind, text) {
+            const el = document.getElementById('syncStatus');
+            if (!el) return;
+            el.className = 'sync-status ' + kind;
+            el.innerHTML = text;
+        }
+
+        function registroToRow(r) {
+            return {
+                id: Number(r.id),
+                professor: r.teacherName || '',
+                email_professor: r.teacherEmail || null,
+                turma: r.studentClass || null,
+                sala: r.room || null,
+                data_retirada: r.withdrawalDate || null,
+                hora_retirada: r.withdrawalTime || null,
+                data_entrega: r.returnDate || null,
+                hora_entrega: r.returnTime || null,
+                codigo_registro: r.registrationCode || null,
+                registrante: r.registrant || null,
+                observacao: r.observation || null,
+                equipamentos: r.equipment || [],
+                qtd_devolvida: r.returnedQuantity || 0,
+                status: r.returnDate ? 'Entregue' : 'Não entregue',
+                criado_em: r.timestamp || new Date().toISOString()
+            };
+        }
+
+        function rowToRegistro(row) {
+            return {
+                id: Number(row.id),
+                teacherName: row.professor,
+                teacherEmail: row.email_professor || '',
+                studentClass: row.turma || '',
+                room: row.sala || '',
+                withdrawalDate: row.data_retirada || '',
+                withdrawalTime: row.hora_retirada || '',
+                returnDate: row.data_entrega || '',
+                returnTime: row.hora_entrega || '',
+                registrationCode: row.codigo_registro || '',
+                registrant: row.registrante || '',
+                observation: row.observacao || '',
+                equipment: Array.isArray(row.equipamentos) ? row.equipamentos : [],
+                returnedQuantity: row.qtd_devolvida || 0,
+                status: row.status,
+                timestamp: row.criado_em,
+                partialReturn: false
+            };
+        }
+
+        function logMov(acao, aparelhoId, registro) {
+            pendingMovs.push({
+                aparelho_id: aparelhoId,
+                acao,
+                registro_id: registro ? Number(registro.id) : null,
+                professor: registro ? registro.teacherName : null,
+                turma: registro ? registro.studentClass : null,
+                criado_em: new Date().toISOString()
+            });
+        }
+
+        // Aplica os status do banco nos aparelhos da tela (e inclui aparelhos novos cadastrados no banco)
+        function applyAparelhos(rows) {
+            const byKey = new Map(rows.map(a => [codeKey(a.id), a]));
+            const conhecidos = new Set();
+            forEachEquipment((tipo, eq) => {
+                const a = byKey.get(codeKey(eq.id));
+                if (a) { eq.status = a.status; if (a.local) eq.location = a.local; conhecidos.add(codeKey(eq.id)); }
+            });
+            rows.forEach(a => {
+                if (conhecidos.has(codeKey(a.id))) return;
+                if (!equipamentos[a.tipo]) equipamentos[a.tipo] = [];
+                equipamentos[a.tipo].push({ id: a.id, serial: a.serial || '', status: a.status, location: a.local || '', registrationDate: a.data_registro || '' });
+            });
+            syncedStatus.clear();
+            rows.forEach(a => syncedStatus.set(a.id, a.status));
+        }
+
+        async function cloudLoad() {
+            const [ap, rg] = await Promise.all([
+                sb.from('aparelhos').select('id,tipo,serial,status,local,data_registro'),
+                sb.from('registros').select('*').order('id', { ascending: true })
+            ]);
+            if (ap.error) throw ap.error;
+            if (rg.error) throw rg.error;
+
+            applyAparelhos(ap.data || []);
+
+            const doBanco = (rg.data || []).map(rowToRegistro);
+            syncedReg.clear();
+            doBanco.forEach(r => syncedReg.set(r.id, JSON.stringify(registroToRow(r))));
+
+            // Primeira vez neste navegador: envia os registros que só existiam aqui
+            let locais = [];
+            if (!localStorage.getItem(LS_MIGRADO)) {
+                const idsBanco = new Set(doBanco.map(r => r.id));
+                locais = registros.filter(r => !idsBanco.has(Number(r.id)));
+                locais.forEach(r => (r.equipment || []).forEach(it => {
+                    if (!r.returnDate && !it.returned) {
+                        const f = findEquipmentById(it.id);
+                        if (f) f.eq.status = 'Em uso';
+                    }
+                }));
+            }
+            registros = doBanco.concat(locais).sort((a, b) => a.id - b.id);
+            refreshAllViews();
+            if (locais.length || !localStorage.getItem(LS_MIGRADO)) {
+                await cloudPush();
+                localStorage.setItem(LS_MIGRADO, '1');
+            }
+        }
+
+        function refreshAllViews() {
+            updateRegistrosTable(); // também salva a cópia local
+            try { loadHistory(); } catch (e) {}
+            try { updateDashboard(); } catch (e) {}
+            try { generateReport(); } catch (e) {}
+        }
+
+        function scheduleCloudPush() {
+            if (!cloudReady) return;
+            clearTimeout(cloudTimer);
+            cloudTimer = setTimeout(cloudPush, 300);
+        }
+
+        async function cloudPush() {
+            if (!cloudReady) return;
+            if (cloudPushing) { cloudDirty = true; return; }
+            cloudPushing = true; cloudDirty = false;
+            setSyncStatus('busy', '<i class="fas fa-sync fa-spin"></i> Salvando…');
+            try {
+                // 1) registros novos/alterados
+                const mudados = [];
+                const atuais = new Set();
+                registros.forEach(r => {
+                    const row = registroToRow(r);
+                    atuais.add(row.id);
+                    const s = JSON.stringify(row);
+                    if (syncedReg.get(row.id) !== s) mudados.push({ row, s });
+                });
+                if (mudados.length) {
+                    const { error } = await sb.from('registros').upsert(mudados.map(m => m.row));
+                    if (error) throw error;
+                    mudados.forEach(m => syncedReg.set(m.row.id, m.s));
+                }
+                // 2) registros excluídos
+                const excluidos = Array.from(syncedReg.keys()).filter(id => !atuais.has(id));
+                if (excluidos.length) {
+                    const { error } = await sb.from('registros').delete().in('id', excluidos);
+                    if (error) throw error;
+                    excluidos.forEach(id => syncedReg.delete(id));
+                }
+                // 3) status dos aparelhos
+                const status = new Map();
+                forEachEquipment((tipo, eq) => {
+                    if (!status.has(eq.id)) status.set(eq.id, { id: eq.id, tipo, serial: eq.serial || null, status: eq.status, local: eq.location || null, data_registro: /^\d{4}-\d{1,2}-\d{1,2}$/.test(eq.registrationDate || '') ? eq.registrationDate : null });
+                });
+                const statusMudados = Array.from(status.values()).filter(a => syncedStatus.get(a.id) !== a.status);
+                if (statusMudados.length) {
+                    const { error } = await sb.from('aparelhos').upsert(statusMudados);
+                    if (error) throw error;
+                    statusMudados.forEach(a => syncedStatus.set(a.id, a.status));
+                }
+                // 4) histórico de movimentações (depois dos registros, por causa do vínculo)
+                if (pendingMovs.length) {
+                    const lote = pendingMovs.slice();
+                    const { error } = await sb.from('movimentacoes').insert(lote);
+                    if (error) throw error;
+                    pendingMovs = pendingMovs.slice(lote.length);
+                }
+                setSyncStatus('ok', '<i class="fas fa-cloud"></i> Salvo no banco');
+            } catch (e) {
+                console.error('Erro ao salvar no Supabase:', e);
+                setSyncStatus('error', '<i class="fas fa-exclamation-triangle"></i> Sem conexão com o banco — salvo só neste computador');
+                clearTimeout(cloudRetryTimer);
+                cloudRetryTimer = setTimeout(cloudPush, 15000);
+            } finally {
+                cloudPushing = false;
+                if (cloudDirty) scheduleCloudPush();
+            }
+        }
+
+        // Mudanças feitas em outro computador chegam em tempo real
+        function scheduleCloudReload() {
+            clearTimeout(cloudReloadTimer);
+            cloudReloadTimer = setTimeout(async () => {
+                if (cloudPushing || cloudDirty || pendingMovs.length) { scheduleCloudReload(); return; }
+                try { await cloudLoad(); } catch (e) { console.error(e); }
+            }, 800);
+        }
+
+        async function startCloudSync() {
+            if (cloudReady) return;
+            cloudReady = true;
+            setSyncStatus('busy', '<i class="fas fa-sync fa-spin"></i> Carregando dados…');
+            try {
+                await cloudLoad();
+                setSyncStatus('ok', '<i class="fas fa-cloud"></i> Conectado ao banco');
+            } catch (e) {
+                console.error('Erro ao carregar do Supabase:', e);
+                setSyncStatus('error', '<i class="fas fa-exclamation-triangle"></i> Sem conexão com o banco — usando dados deste computador');
+                clearTimeout(cloudRetryTimer);
+                cloudRetryTimer = setTimeout(() => { cloudReady = false; startCloudSync(); }, 15000);
+                return;
+            }
+            try {
+                cloudChannel = sb.channel('lkm-equipamentos')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'registros' }, scheduleCloudReload)
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'aparelhos' }, scheduleCloudReload)
+                    .subscribe();
+            } catch (e) { console.warn('Tempo real indisponível:', e); }
+        }
+
+        function stopCloudSync() {
+            cloudReady = false;
+            clearTimeout(cloudTimer); clearTimeout(cloudRetryTimer); clearTimeout(cloudReloadTimer);
+            if (cloudChannel) { try { sb.removeChannel(cloudChannel); } catch (e) {} cloudChannel = null; }
+            setSyncStatus('', '');
         }
 
         // Funções para histórico
@@ -4154,6 +4855,9 @@ Data: ${formatDate(reserve.date)}`);
         // Funções auxiliares
         function formatDate(dateString) {
             if (!dateString) return '';
+            // "AAAA-MM-DD" é lido como UTC e mostraria o dia anterior no Brasil
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+            if (m) return `${m[3]}/${m[2]}/${m[1]}`;
             const date = new Date(dateString);
             return date.toLocaleDateString('pt-BR');
         }
