@@ -1,7 +1,7 @@
 // Service worker do app "Equipamentos".
 // Página e arquivos do próprio site: busca na rede primeiro (sempre a versão nova)
 // e guarda uma cópia para abrir mesmo com internet ruim. Dados do Supabase nunca são guardados.
-const CACHE = 'equipamentos-v2';
+const CACHE = 'equipamentos-v3';
 const BASICOS = ['./', './index.html', './manifest.json', './icones/icone-192.png', './icones/icone-512.png'];
 
 self.addEventListener('install', e => {
