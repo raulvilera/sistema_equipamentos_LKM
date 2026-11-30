@@ -1713,6 +1713,28 @@
             .massa-bar { top: 0; }
             .massa-local { flex: 1 1 100%; } .massa-local select { flex: 1; }
         }
+
+        /* ===== FICHA DO APARELHO ===== */
+        .ficha-topo { display: flex; gap: 18px; align-items: center; margin-bottom: 14px; }
+        .ficha-qr { background: #fff; border-radius: 10px; padding: 6px; line-height: 0; flex: 0 0 auto; }
+        .ficha-qr svg { width: 104px; height: 104px; }
+        .ficha-tipo { color: #a9b8b2; font-size: 14px; letter-spacing: .02em; }
+        .ficha-tipo i { color: #7DB3FF; margin-right: 4px; }
+        .ficha-id { font-size: 34px; font-weight: 700; color: var(--giz); line-height: 1.1; margin: 2px 0 8px; }
+        .ficha-alerta { background: rgba(77,144,240,.12); border: 1px solid #3F7FDC; color: #cfe1ff; border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; font-size: 14px; }
+        .ficha-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .ficha-item { background: var(--lousa-2); border: 1px solid var(--lousa-3); border-radius: 10px; padding: 9px 12px; }
+        .ficha-item span { display: block; font-size: 12.5px; color: #a9b8b2; margin-bottom: 2px; }
+        .ficha-item strong { font-size: 15px; color: var(--giz); word-break: break-word; font-weight: 600; }
+        .ficha-item:last-child { grid-column: 1 / -1; }
+        .ficha-vazio { color: #7f8c8d; font-weight: 400; font-style: italic; }
+        .ficha-sub { margin: 16px 0 6px; font-size: 15px; color: var(--giz); }
+        .ficha-lista { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+        .ficha-lista li { padding: 6px 0; border-bottom: 1px dashed var(--lousa-3); display: flex; gap: 8px; align-items: baseline; }
+        .ficha-lista li span { color: #a9b8b2; min-width: 84px; }
+        .ficha-lista em { margin-left: auto; font-style: normal; font-size: 12.5px; }
+        .ficha-lista em.ok { color: #4ade80; } .ficha-lista em.aberto { color: #f2c14e; }
+        @media (max-width: 520px) { .ficha-grade { grid-template-columns: 1fr; } .ficha-id { font-size: 28px; } .ficha-qr svg { width: 84px; height: 84px; } }
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
@@ -1997,6 +2019,7 @@
                         <thead>
                             <tr>
                                 <th>Data</th>
+                                <th>Nº Identificação</th>
                                 <th>Equipamento</th>
                                 <th>Nº Série</th>
                                 <th>Local</th>
@@ -2908,6 +2931,21 @@
             </div>
 
             <!-- Modal: cadastro em lote (remessa nova) -->
+            <div id="fichaModal" class="modal">
+                <div class="modal-content" style="max-width:560px">
+                    <div class="modal-header">
+                        <h3 class="modal-title">Ficha do aparelho</h3>
+                        <button class="modal-close" onclick="closeModal('fichaModal')">&times;</button>
+                    </div>
+                    <div class="modal-body" id="fichaConteudo"></div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" id="fichaEtiqueta" onclick="printQrLabelsFor([this.dataset.id])"><i class="fas fa-qrcode"></i> Imprimir etiqueta</button>
+                        <button class="btn btn-primary so-gerente" id="fichaEditar" onclick="closeModal('fichaModal'); editEquipment(this.dataset.id)"><i class="fas fa-edit"></i> Editar</button>
+                        <button class="btn btn-secondary" onclick="closeModal('fichaModal')">Fechar</button>
+                    </div>
+                </div>
+            </div>
+
             <div id="recadModal" class="modal">
                 <div class="modal-content" style="max-width:720px">
                     <div class="modal-header">
@@ -3778,49 +3816,65 @@
 
         function updateRecentActivities(equipmentFilter) {
             const tableBody = document.getElementById('recentActivitiesTable');
-            tableBody.innerHTML = '';
-            
-            let activities = [];
-            
-            // Coletar atividades de todos os equipamentos
-            for (const [tipo, lista] of Object.entries(equipamentos)) {
-                if (equipmentFilter !== 'all' && equipmentFilter !== tipo) continue;
-                
-                lista.forEach(eq => {
-                    activities.push({
-                        date: eq.registrationDate,
-                        equipment: tipo,
-                        serial: eq.serial,
-                        location: eq.location,
-                        status: eq.status
-                    });
-                });
-            }
-            
-            // Ordenar por data (mais recente primeiro)
-            activities.sort((a, b) => new Date(b.date) - new Date(a.date));
-            
-            // Mostrar apenas as 5 mais recentes
-            activities.slice(0, 5).forEach(activity => {
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td>${formatDate(activity.date)}</td>
-                    <td>${activity.equipment}</td>
-                    <td>${activity.serial}</td>
-                    <td>${activity.location}</td>
-                    <td><span class="badge ${getStatusBadgeClass(activity.status)}">${activity.status}</span></td>
-                    <td>
-                        <button class="action-btn info-btn" onclick="showEquipmentDetails('${activity.equipment}', '${activity.serial}')">
-                            <i class="fas fa-info-circle"></i> Detalhes
-                        </button>
-                    </td>
-                `;
-                tableBody.appendChild(row);
-            });
+            const localFilter = (document.getElementById('dashboardLocationFilter') || {}).value || 'all';
+            const lista = allEquipmentUnique()
+                .filter(({ tipo, eq }) => (equipmentFilter === 'all' || tipo === equipmentFilter) && (localFilter === 'all' || eq.location === localFilter))
+                .sort((x, y) => String(y.eq.registrationDate || '').localeCompare(String(x.eq.registrationDate || '')) ||
+                                String(y.eq.id).localeCompare(String(x.eq.id), 'pt-BR', { numeric: true }))
+                .slice(0, 5);
+            tableBody.innerHTML = lista.length ? lista.map(({ tipo, eq }) => `
+                <tr>
+                    <td>${formatDate(eq.registrationDate)}</td>
+                    <td><strong>${escapeHtml(eq.id)}</strong></td>
+                    <td>${escapeHtml(tipo)}</td>
+                    <td>${escapeHtml(eq.serial || '')}</td>
+                    <td>${escapeHtml(eq.location || '')}</td>
+                    <td><span class="badge ${getStatusBadgeClass(eq.status)}">${escapeHtml(eq.status)}</span></td>
+                    <td><button class="action-btn info-btn" data-id="${escapeHtml(eq.id)}" onclick="showEquipmentDetails(this.dataset.id)"><i class="fas fa-info-circle"></i> Detalhes</button></td>
+                </tr>`).join('')
+                : '<tr><td colspan="7" style="text-align:center;color:#7f8c8d;">Nenhum aparelho cadastrado ainda.</td></tr>';
         }
 
-        function showEquipmentDetails(equipment, serial) {
-            alert(`Detalhes do Equipamento:\n\nTipo: ${equipment}\nNúmero de Série: ${serial}`);
+        // Ficha do aparelho (em vez do alerta do navegador)
+        function showEquipmentDetails(id) {
+            const found = findEquipmentById(id);
+            if (!found) return;
+            const { type, eq } = found;
+            const k = codeKey(eq.id);
+            const aberto = findOpenRegistroFor(eq.id);
+            const emprestimos = registros.filter(r => (r.equipment || []).some(it => codeKey(it.id) === k))
+                .sort((x, y) => (y.id || 0) - (x.id || 0)).slice(0, 5);
+            const linha = (rot, val) => `<div class="ficha-item"><span>${rot}</span><strong>${val || '<em class="ficha-vazio">não informado</em>'}</strong></div>`;
+            document.getElementById('fichaConteudo').innerHTML = `
+                <div class="ficha-topo">
+                    <div class="ficha-qr">${qrSvg(eq.id, 4)}</div>
+                    <div>
+                        <div class="ficha-tipo"><i class="fas ${iconeTipo(type)}"></i> ${escapeHtml(type)}</div>
+                        <div class="ficha-id">${escapeHtml(eq.id)}</div>
+                        <span class="badge ${getStatusBadgeClass(eq.status)}">${escapeHtml(eq.status)}</span>
+                    </div>
+                </div>
+                ${aberto ? `<div class="ficha-alerta"><i class="fas fa-hand-holding"></i> Com <strong>${escapeHtml(aberto.teacherName)}</strong>${aberto.studentClass ? ' · ' + escapeHtml(aberto.studentClass) : ''} desde ${formatDate(aberto.withdrawalDate)}${aberto.withdrawalTime ? ' às ' + escapeHtml(aberto.withdrawalTime) : ''}</div>` : ''}
+                <div class="ficha-grade">
+                    ${linha('Nº de série', escapeHtml(eq.serial || ''))}
+                    ${linha('Local', escapeHtml(eq.location || ''))}
+                    ${linha('Cadastrado em', eq.registrationDate ? formatDate(eq.registrationDate) : '')}
+                    ${linha('Observações', escapeHtml(eq.notes || '').replace(/\n/g, '<br>'))}
+                </div>
+                <h4 class="ficha-sub">Últimos empréstimos</h4>
+                ${emprestimos.length ? `<ul class="ficha-lista">${emprestimos.map(r => {
+                    const it = (r.equipment || []).find(x => codeKey(x.id) === k) || {};
+                    const devolvido = r.returnDate || it.returned;
+                    return `<li><span>${formatDate(r.withdrawalDate)}</span> ${escapeHtml(r.teacherName || '')}${r.studentClass ? ' · ' + escapeHtml(r.studentClass) : ''}
+                        <em class="${devolvido ? 'ok' : 'aberto'}">${devolvido ? 'devolvido' : 'em uso'}</em></li>`;
+                }).join('')}</ul>` : '<p class="ficha-vazio">Nenhum empréstimo registrado ainda.</p>'}`;
+            const btnEditar = document.getElementById('fichaEditar');
+            btnEditar.dataset.id = eq.id;
+            document.getElementById('fichaEtiqueta').dataset.id = eq.id;
+            openModal('fichaModal');
+        }
+        function iconeTipo(tipo) {
+            return { CHROMEBOOK: 'fa-laptop', NOTEBOOK: 'fa-laptop', SMARTPHONE: 'fa-mobile-alt', TABLET: 'fa-tablet-alt', 'HEAD SET': 'fa-headphones', 'CAIXA DE SOM': 'fa-volume-up' }[tipo] || 'fa-box';
         }
 
         // ---------- Gráfico de rosca em 3D (inclinado, com espessura) ----------
