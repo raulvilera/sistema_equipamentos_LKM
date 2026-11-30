@@ -1742,6 +1742,8 @@
         @media (max-width: 520px) { .ficha-grade { grid-template-columns: 1fr; } .ficha-id { font-size: 28px; } .ficha-qr svg { width: 84px; height: 84px; } }
 
         /* ===== LISTA COMPLETA NO DASHBOARD ===== */
+        #dashboard .chart-container { height: 480px; }
+        @media (max-width: 768px) { #dashboard .chart-container { height: 420px; } }
         .dash-lista-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 6px 0 12px; }
         .dash-lista-topo h3 { margin: 0; }
         .dash-lista-ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -4055,7 +4057,7 @@
         }
 
         // ---------- Gráfico de rosca em 3D (inclinado, com espessura) ----------
-        const PIZZA3D = { incl: 0.58, prof: 28, zoom: 1.4 }; // zoom: aproveita a altura que sobra ao inclinar
+        const PIZZA3D = { incl: 0.58, prof: 60, zoom: 1.4 }; // zoom: aproveita a altura que sobra ao inclinar
         function corEscura(hex, f) {
             const n = parseInt(hex.slice(1), 16);
             const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * f));
