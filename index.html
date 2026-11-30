@@ -3738,37 +3738,34 @@
         }
 
         // Funções para dashboard
+        // Números do Dashboard: contados dos aparelhos do banco (aparelhos em baixa não entram)
         function updateDashboard() {
             const equipmentFilter = document.getElementById('dashboardEquipmentFilter').value;
-            let inUse = 0, available = 0, maintenance = 0, damaged = 0;
-            
-            if (equipmentFilter === 'all') {
-                // Contagem de todos os equipamentos
-                Object.values(equipmentData).forEach(type => {
-                    inUse += type['Em uso'] || 0;
-                    available += type['Disponível'] || 0;
-                    maintenance += type['Em Manutenção'] || 0;
-                    damaged += type['Com avarias'] || 0;
-                });
-            } else if (equipmentData[equipmentFilter]) {
-                // Contagem para o tipo específico
-                const type = equipmentData[equipmentFilter];
-                inUse = type['Em uso'] || 0;
-                available = type['Disponível'] || 0;
-                maintenance = type['Em Manutenção'] || 0;
-                damaged = type['Com avarias'] || 0;
+            const locSel = document.getElementById('dashboardLocationFilter');
+            // o filtro de local mostra os locais que existem nos aparelhos
+            const locais = [...new Set(allEquipmentUnique().map(x => x.eq.location).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
+            const atual = locSel.value;
+            const opcoes = ['all', ...locais].join('|');
+            if (locSel.dataset.opcoes !== opcoes) {
+                locSel.innerHTML = '<option value="all">Todos os Locais</option>' + locais.map(l => `<option>${escapeHtml(l)}</option>`).join('');
+                locSel.dataset.opcoes = opcoes;
+                locSel.value = locais.includes(atual) ? atual : 'all';
             }
-            
-            // Atualizar os cards
+            const localFilter = locSel.value;
+            let inUse = 0, available = 0, maintenance = 0, damaged = 0;
+            allEquipmentUnique().forEach(({ tipo, eq }) => {
+                if (equipmentFilter !== 'all' && tipo !== equipmentFilter) return;
+                if (localFilter !== 'all' && eq.location !== localFilter) return;
+                if (eq.status === 'Em uso' || eq.status === 'Reservado') inUse++;
+                else if (eq.status === 'Disponível') available++;
+                else if (eq.status === 'Manutenção') maintenance++;
+                else if (eq.status === 'Com avarias') damaged++;
+            });
             document.getElementById('inUseCount').textContent = inUse;
             document.getElementById('availableCount').textContent = available;
             document.getElementById('maintenanceCount').textContent = maintenance;
             document.getElementById('damagedCount').textContent = damaged;
-            
-            // Atualizar o gráfico
             updateChart(inUse, available, maintenance, damaged);
-            
-            // Atualizar a tabela de atividades recentes
             updateRecentActivities(equipmentFilter);
         }
 
@@ -3867,6 +3864,13 @@
                 if (!c || !meta.data.length) return;
                 const ctx = chart.ctx, z = this._zoom(chart), ds = chart.data.datasets[0], ca = chart.chartArea;
                 const total = ds.data.reduce((a, v, i) => a + (chart.getDataVisibility(i) ? (+v || 0) : 0), 0);
+                if (!total) {
+                    ctx.save(); ctx.fillStyle = '#a9b8b2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.font = '400 16px "Atkinson Hyperlegible", sans-serif';
+                    ctx.fillText('Nenhum aparelho cadastrado ainda', c.x, c.y);
+                    ctx.restore();
+                    return;
+                }
                 const estreito = chart.width < 600;
                 const R = meta.data[0].outerRadius * z, ry = PIZZA3D.incl, topoY = c.y - PIZZA3D.prof / 2;
                 const ponto = (ang, raio) => {
