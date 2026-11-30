@@ -1735,6 +1735,18 @@
         .ficha-lista em { margin-left: auto; font-style: normal; font-size: 12.5px; }
         .ficha-lista em.ok { color: #4ade80; } .ficha-lista em.aberto { color: #f2c14e; }
         @media (max-width: 520px) { .ficha-grade { grid-template-columns: 1fr; } .ficha-id { font-size: 28px; } .ficha-qr svg { width: 84px; height: 84px; } }
+
+        /* ===== LISTA COMPLETA NO DASHBOARD ===== */
+        .dash-lista-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 6px 0 12px; }
+        .dash-lista-topo h3 { margin: 0; }
+        .dash-lista-ctrl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .dash-lista-ctrl input { width: 280px; max-width: 100%; }
+        .dash-chip { background: rgba(242,193,78,.14); border: 1px solid #f2c14e; color: #f2c14e; border-radius: 16px; padding: 5px 6px 5px 12px; font-size: 14px; white-space: nowrap; }
+        .dash-chip button { background: none; border: 0; color: #f2c14e; cursor: pointer; font-size: 14px; padding: 0 6px; }
+        .dash-lista { max-height: 560px; overflow: auto; border-radius: 12px; }
+        .dash-lista thead th { position: sticky; top: 0; z-index: 1; background: var(--lousa-1); }
+        .dash-hora { color: #a9b8b2; font-size: .92em; }
+        @media (max-width: 768px) { .dash-lista { max-height: none; } .dash-lista-ctrl, .dash-lista-ctrl input { width: 100%; } }
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
@@ -2013,22 +2025,28 @@
                     <canvas id="equipmentStatusChart"></canvas>
                 </div>
                 
-                <h3 style="margin-bottom: 15px;">Últimos Registros</h3>
-                <div class="table-responsive">
+                <div class="dash-lista-topo">
+                    <h3 id="dashListaTitulo">Aparelhos cadastrados</h3>
+                    <div class="dash-lista-ctrl">
+                        <span id="dashFiltroChip" class="dash-chip" style="display:none"></span>
+                        <input type="search" id="dashBusca" class="form-control" placeholder="Buscar código, série ou local" oninput="updateRecentActivities()">
+                    </div>
+                </div>
+                <div class="table-responsive dash-lista">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>Data</th>
                                 <th>Nº Identificação</th>
                                 <th>Equipamento</th>
                                 <th>Nº Série</th>
                                 <th>Local</th>
                                 <th>Status</th>
+                                <th>Cadastrado em</th>
+                                <th>Cadastrado por</th>
                                 <th>Ações</th>
                             </tr>
                         </thead>
                         <tbody id="recentActivitiesTable">
-                            <!-- Preenchido dinamicamente -->
                         </tbody>
                     </table>
                 </div>
@@ -3811,28 +3829,70 @@
             document.getElementById('maintenanceCount').textContent = maintenance;
             document.getElementById('damagedCount').textContent = damaged;
             updateChart(inUse, available, maintenance, damaged);
-            updateRecentActivities(equipmentFilter);
+            updateRecentActivities();
         }
 
-        function updateRecentActivities(equipmentFilter) {
+        // Lista completa de aparelhos no Dashboard (respeita filtros, fatia clicada e busca)
+        let dashStatus = null;  // 'Em uso' | 'Disponível' | 'Manutenção' | 'Com avarias' (clicado no gráfico)
+        const DASH_FATIAS = ['Em uso', 'Disponível', 'Manutenção', 'Com avarias'];
+        function statusDaFatia(st) { return st === 'Reservado' ? 'Em uso' : st; }
+        function dashFiltrados() {
+            const tipoF = document.getElementById('dashboardEquipmentFilter').value;
+            const localF = (document.getElementById('dashboardLocationFilter') || {}).value || 'all';
+            return allEquipmentUnique().filter(({ tipo, eq }) => eq.status !== 'Desuso'
+                && (tipoF === 'all' || tipo === tipoF) && (localF === 'all' || eq.location === localF));
+        }
+        const pessoasEquipe = {};
+        async function carregarNomesEquipe() {
+            try {
+                const { data } = await sb.from('gestores').select('email,nome');
+                (data || []).forEach(g => { pessoasEquipe[g.email] = g.nome; });
+                updateRecentActivities();
+            } catch (e) {}
+        }
+        function nomeCurto(email) {
+            if (!email) return '';
+            const n = pessoasEquipe[String(email).toLowerCase()];
+            if (!n) return email.split('@')[0];
+            return n.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()).split(' ').slice(0, 2).join(' ');
+        }
+        function dataHora(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d)) return '';
+            return d.toLocaleDateString('pt-BR') + ' <span class="dash-hora">' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '</span>';
+        }
+        function updateRecentActivities() {
             const tableBody = document.getElementById('recentActivitiesTable');
-            const localFilter = (document.getElementById('dashboardLocationFilter') || {}).value || 'all';
-            const lista = allEquipmentUnique()
-                .filter(({ tipo, eq }) => (equipmentFilter === 'all' || tipo === equipmentFilter) && (localFilter === 'all' || eq.location === localFilter))
-                .sort((x, y) => String(y.eq.registrationDate || '').localeCompare(String(x.eq.registrationDate || '')) ||
-                                String(y.eq.id).localeCompare(String(x.eq.id), 'pt-BR', { numeric: true }))
-                .slice(0, 5);
+            const busca = codeKey((document.getElementById('dashBusca') || {}).value || '');
+            const buscaTxt = ((document.getElementById('dashBusca') || {}).value || '').trim().toLowerCase();
+            const base = dashFiltrados();
+            const lista = base
+                .filter(({ eq }) => !dashStatus || statusDaFatia(eq.status) === dashStatus)
+                .filter(({ eq }) => !buscaTxt || codeKey(eq.id).includes(busca) || codeKey(eq.serial).includes(busca) || String(eq.location || '').toLowerCase().includes(buscaTxt))
+                .sort((x, y) => String(y.eq.createdAt || y.eq.registrationDate || '').localeCompare(String(x.eq.createdAt || x.eq.registrationDate || '')) ||
+                                String(y.eq.id).localeCompare(String(x.eq.id), 'pt-BR', { numeric: true }));
+            document.getElementById('dashListaTitulo').textContent = `Aparelhos cadastrados (${lista.length}${lista.length !== base.length ? ' de ' + base.length : ''})`;
+            const chip = document.getElementById('dashFiltroChip');
+            chip.style.display = dashStatus ? '' : 'none';
+            chip.innerHTML = dashStatus ? `Só “${escapeHtml(dashStatus)}” <button onclick="filtrarPorFatia(null)" aria-label="Mostrar todos">✕</button>` : '';
             tableBody.innerHTML = lista.length ? lista.map(({ tipo, eq }) => `
                 <tr>
-                    <td>${formatDate(eq.registrationDate)}</td>
                     <td><strong>${escapeHtml(eq.id)}</strong></td>
                     <td>${escapeHtml(tipo)}</td>
                     <td>${escapeHtml(eq.serial || '')}</td>
                     <td>${escapeHtml(eq.location || '')}</td>
                     <td><span class="badge ${getStatusBadgeClass(eq.status)}">${escapeHtml(eq.status)}</span></td>
+                    <td>${eq.createdAt ? dataHora(eq.createdAt) : formatDate(eq.registrationDate)}</td>
+                    <td>${escapeHtml(nomeCurto(eq.createdBy))}</td>
                     <td><button class="action-btn info-btn" data-id="${escapeHtml(eq.id)}" onclick="showEquipmentDetails(this.dataset.id)"><i class="fas fa-info-circle"></i> Detalhes</button></td>
                 </tr>`).join('')
-                : '<tr><td colspan="7" style="text-align:center;color:#7f8c8d;">Nenhum aparelho cadastrado ainda.</td></tr>';
+                : `<tr><td colspan="8" style="text-align:center;color:#7f8c8d;">${base.length ? 'Nenhum aparelho com esse filtro.' : 'Nenhum aparelho cadastrado ainda.'}</td></tr>`;
+        }
+        function filtrarPorFatia(st) {
+            dashStatus = st && st !== dashStatus ? st : null;
+            updateRecentActivities();
+            if (dashStatus) document.getElementById('dashListaTitulo').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         // Ficha do aparelho (em vez do alerta do navegador)
@@ -3858,7 +3918,7 @@
                 <div class="ficha-grade">
                     ${linha('Nº de série', escapeHtml(eq.serial || ''))}
                     ${linha('Local', escapeHtml(eq.location || ''))}
-                    ${linha('Cadastrado em', eq.registrationDate ? formatDate(eq.registrationDate) : '')}
+                    ${linha('Cadastrado em', eq.createdAt ? dataHora(eq.createdAt) + (eq.createdBy ? ' <span class="dash-hora">por ' + escapeHtml(nomeCurto(eq.createdBy)) + '</span>' : '') : (eq.registrationDate ? formatDate(eq.registrationDate) : ''))}
                     ${linha('Observações', escapeHtml(eq.notes || '').replace(/\n/g, '<br>'))}
                 </div>
                 <h4 class="ficha-sub">Últimos empréstimos</h4>
@@ -3918,9 +3978,9 @@
                 ctx.save();
                 this._inclinar(ctx, c, 0, z);
             },
-            afterDatasetsDraw(chart) { if (this._centro(chart)) chart.ctx.restore(); },
+            afterDatasetsDraw(chart) { if (this._centro(chart)) { chart.ctx.restore(); this._rotulos(chart); } }, // antes do tooltip, que fica por cima
             // linhas ligando cada fatia ao seu número
-            afterDraw(chart) {
+            _rotulos(chart) {
                 const meta = chart.getDatasetMeta(0), c = this._centro(chart);
                 if (!c || !meta.data.length) return;
                 const ctx = chart.ctx, z = this._zoom(chart), ds = chart.data.datasets[0], ca = chart.chartArea;
@@ -3963,6 +4023,14 @@
                         for (let k = 1; k < g.length; k++) if (g[k].y - g[k - 1].y < passo) g[k].y = g[k - 1].y + passo;
                     }
                 });
+                // total no meio da rosca
+                ctx.save();
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#e6ece8'; ctx.font = `700 ${estreito ? 22 : 30}px "Atkinson Hyperlegible", sans-serif`;
+                ctx.fillText(String(total), c.x, topoY - (estreito ? 6 : 8));
+                ctx.fillStyle = '#a9b8b2'; ctx.font = `400 ${estreito ? 11 : 13}px "Atkinson Hyperlegible", sans-serif`;
+                ctx.fillText(total === 1 ? 'aparelho' : 'aparelhos', c.x, topoY + (estreito ? 12 : 16));
+                ctx.restore();
                 ctx.save();
                 rotulos.forEach(r => {
                     // coluna fora da rosca, à esquerda ou à direita
@@ -4026,6 +4094,8 @@
                 plugins: [plugin3D],
                 options: {
                     cutout: '45%',
+                    onClick: (evt, els) => { if (els.length) filtrarPorFatia(DASH_FATIAS[els[0].index]); },
+                    onHover: (evt, els) => { evt.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
                     layout: { padding: window.innerWidth < 700 ? { top: 10, bottom: 6, left: 48, right: 48 } : { top: 10, bottom: 10, left: 170, right: 170 } },
                     responsive: true,
                     maintainAspectRatio: false,
@@ -4033,6 +4103,26 @@
                         legend: {
                             position: window.innerWidth < 700 ? 'bottom' : 'right',
                             labels: { color: '#e6ece8', font: { family: 'Atkinson Hyperlegible', size: 14 } }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(17,25,23,.96)', borderColor: '#3F7FDC', borderWidth: 1, padding: 12,
+                            titleFont: { family: 'Atkinson Hyperlegible', size: 14, weight: 'bold' },
+                            bodyFont: { family: 'Atkinson Hyperlegible', size: 13 },
+                            footerFont: { family: 'Atkinson Hyperlegible', size: 12, weight: 'normal' }, footerColor: '#f2c14e',
+                            callbacks: {
+                                title: items => items[0].label,
+                                label: item => ` ${item.raw} aparelho(s)`,
+                                afterBody: items => {
+                                    const st = DASH_FATIAS[items[0].dataIndex];
+                                    const ids = dashFiltrados().filter(x => statusDaFatia(x.eq.status) === st).map(x => x.eq.id)
+                                        .sort((a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true }));
+                                    const linhas = [];
+                                    for (let i = 0; i < Math.min(ids.length, 24); i += 6) linhas.push(ids.slice(i, i + 6).join(', '));
+                                    if (ids.length > 24) linhas.push(`… e mais ${ids.length - 24}`);
+                                    return linhas.length ? ['', ...linhas] : [];
+                                },
+                                footer: () => 'Clique para ver a lista abaixo'
+                            }
                         },
                         title: {
                             display: true,
@@ -6087,7 +6177,8 @@ Data: ${formatDate(reserve.date)}`);
                 rows.forEach(a => {
                     (novo[a.tipo] || (novo[a.tipo] = [])).push({
                         id: a.id, serial: a.serial || '', status: a.status, location: a.local || '',
-                        registrationDate: a.data_registro || '', notes: a.observacoes || ''
+                        registrationDate: a.data_registro || '', notes: a.observacoes || '',
+                        createdAt: a.cadastrado_em || '', createdBy: a.cadastrado_por || ''
                     });
                 });
                 Object.values(novo).forEach(l => l.sort((x, y) => String(x.id).localeCompare(String(y.id), 'pt-BR', { numeric: true })));
@@ -6103,7 +6194,7 @@ Data: ${formatDate(reserve.date)}`);
         async function cloudLoad() {
             const epoch0 = localEpoch;
             const [ap, rg] = await Promise.all([
-                sb.from('aparelhos').select('id,tipo,serial,status,local,data_registro,observacoes'),
+                sb.from('aparelhos').select('id,tipo,serial,status,local,data_registro,observacoes,cadastrado_em,cadastrado_por'),
                 sb.from('registros').select('*').order('id', { ascending: true })
             ]);
             if (ap.error) throw ap.error;
@@ -6490,7 +6581,7 @@ Data: ${formatDate(reserve.date)}`);
             const tipo = itens[0].tipo;
             if (!equipamentos[tipo]) equipamentos[tipo] = [];
             itens.forEach(it => {
-                equipamentos[tipo].push({ id: it.id, serial: it.serial, status: 'Disponível', location: local, registrationDate: data || '', notes: '' });
+                equipamentos[tipo].push({ id: it.id, serial: it.serial, status: 'Disponível', location: local, registrationDate: data || '', notes: '', createdAt: new Date().toISOString(), createdBy: emailAtual() });
                 syncedStatus.set(it.id, 'Disponível');
             });
             persistData();
@@ -6612,7 +6703,7 @@ Data: ${formatDate(reserve.date)}`);
                 equipamentos[t] = (equipamentos[t] || []).filter(e => codeKey(e.id) !== codeKey(row.id));
             }
             if (!equipamentos[tipo]) equipamentos[tipo] = [];
-            equipamentos[tipo].push({ id: row.id, serial: serial, status, location: local, registrationDate: dataReg || '', notes: obs });
+            equipamentos[tipo].push({ id: row.id, serial: serial, status, location: local, registrationDate: dataReg || '', notes: obs, createdAt: new Date().toISOString(), createdBy: emailAtual() });
             syncedStatus.set(row.id, status);
 
             // Avaria lida de aparelho emprestado: registra a devolução junto
@@ -6748,6 +6839,7 @@ Data: ${formatDate(reserve.date)}`);
 
             if (userRole === 'gestor') {
                 startCloudSync();
+                carregarNomesEquipe();
             } else {
                 stopCloudSync();
                 openTab('agenda');
@@ -6878,7 +6970,7 @@ Data: ${formatDate(reserve.date)}`);
             try {
                 const pedidos = [sb.from('agendamentos').select('*').gte('data', desdeISO).order('data', { ascending: true })];
                 if (userRole === 'professor') {
-                    pedidos.push(sb.from('aparelhos').select('id,tipo,serial,status,local,data_registro,observacoes'));
+                    pedidos.push(sb.from('aparelhos').select('id,tipo,serial,status,local,data_registro,observacoes,cadastrado_em,cadastrado_por'));
                     pedidos.push(sb.from('registros').select('id,equipamentos,qtd_devolvida,data_entrega'));
                 } else {
                     pedidos.push(sb.from('professores').select('email,nome').order('nome'));
@@ -7868,7 +7960,7 @@ Data: ${formatDate(reserve.date)}`);
             msg.className = 'massa-msg'; msg.innerHTML = '<i class="fas fa-sync fa-spin"></i> Salvando…';
             const { error } = await sb.from('aparelhos').upsert(row);
             if (error) { console.error(error); msg.className = 'massa-msg error'; msg.textContent = 'Não foi possível salvar: ' + error.message; beep('error'); return; }
-            (equipamentos[tipo] || (equipamentos[tipo] = [])).push({ id, serial, status: 'Disponível', location: local, registrationDate: hoje, notes: '' });
+            (equipamentos[tipo] || (equipamentos[tipo] = [])).push({ id, serial, status: 'Disponível', location: local, registrationDate: hoje, notes: '', createdAt: new Date().toISOString(), createdBy: emailAtual() });
             syncedStatus.set(id, 'Disponível');
             recad.feitos.add(id);
             recad.ultimoTipo = tipo; recad.ultimoLocal = local;
