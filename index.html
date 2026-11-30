@@ -3841,6 +3841,71 @@
                 this._inclinar(ctx, c, 0, z);
             },
             afterDatasetsDraw(chart) { if (this._centro(chart)) chart.ctx.restore(); },
+            // linhas ligando cada fatia ao seu número
+            afterDraw(chart) {
+                const meta = chart.getDatasetMeta(0), c = this._centro(chart);
+                if (!c || !meta.data.length) return;
+                const ctx = chart.ctx, z = this._zoom(chart), ds = chart.data.datasets[0], ca = chart.chartArea;
+                const total = ds.data.reduce((a, v, i) => a + (chart.getDataVisibility(i) ? (+v || 0) : 0), 0);
+                const estreito = chart.width < 600;
+                const R = meta.data[0].outerRadius * z, ry = PIZZA3D.incl, topoY = c.y - PIZZA3D.prof / 2;
+                const ponto = (ang, raio) => {
+                    const sin = Math.sin(ang);
+                    return { x: c.x + Math.cos(ang) * raio, y: topoY + sin * raio * ry + (sin > 0 ? PIZZA3D.prof : 0) };
+                };
+                const rotulos = [];
+                meta.data.forEach((arc, i) => {
+                    const v = +ds.data[i] || 0;
+                    if (!chart.getDataVisibility(i) || v <= 0) return;
+                    const ang = (arc.startAngle + arc.endAngle) / 2;
+                    const p0 = ponto(ang, R), p1 = ponto(ang, R + 16);
+                    rotulos.push({ v, p0, p1, y: p1.y, lado: Math.cos(ang) >= 0 ? 1 : -1, cor: ds.backgroundColor[i], nome: chart.data.labels[i] });
+                });
+                // rótulos do mesmo lado não ficam um em cima do outro, nem saem da área
+                const passo = estreito ? 22 : 38, alto = estreito ? 10 : 28;
+                [-1, 1].forEach(lado => {
+                    const g = rotulos.filter(r => r.lado === lado).sort((p, q) => p.y - q.y);
+                    for (let k = 1; k < g.length; k++) if (g[k].y - g[k - 1].y < passo) g[k].y = g[k - 1].y + passo;
+                    if (!g.length) return;
+                    const baixo = ca.bottom - alto, topo = ca.top + 12;
+                    // sobe só os que passariam do fundo, empurrando os vizinhos se precisar
+                    if (g[g.length - 1].y > baixo) {
+                        g[g.length - 1].y = baixo;
+                        for (let k = g.length - 2; k >= 0; k--) if (g[k + 1].y - g[k].y < passo) g[k].y = g[k + 1].y - passo;
+                    }
+                    if (g[0].y < topo) {
+                        g[0].y = topo;
+                        for (let k = 1; k < g.length; k++) if (g[k].y - g[k - 1].y < passo) g[k].y = g[k - 1].y + passo;
+                    }
+                });
+                ctx.save();
+                rotulos.forEach(r => {
+                    // coluna fora da rosca, à esquerda ou à direita
+                    const col = c.x + r.lado * (R + (estreito ? 12 : 40));
+                    const xElb = r.lado > 0 ? Math.max(r.p1.x, c.x + 10) : Math.min(r.p1.x, c.x - 10);
+                    ctx.strokeStyle = r.cor; ctx.lineWidth = 1.6;
+                    ctx.beginPath(); ctx.moveTo(r.p0.x, r.p0.y); ctx.lineTo(xElb, r.y); ctx.lineTo(col, r.y); ctx.stroke();
+                    ctx.fillStyle = r.cor;
+                    ctx.beginPath(); ctx.arc(r.p0.x, r.p0.y, 3, 0, Math.PI * 2); ctx.fill();
+                    const pct = total ? Math.round(r.v * 100 / total) : 0;
+                    const tx = col + r.lado * 6;
+                    ctx.textAlign = r.lado > 0 ? 'left' : 'right';
+                    ctx.textBaseline = 'middle';
+                    if (estreito) {
+                        ctx.fillStyle = '#e6ece8';
+                        ctx.font = '700 15px "Atkinson Hyperlegible", sans-serif';
+                        ctx.fillText(String(r.v), tx, r.y); // no celular só o número (o % aparece ao tocar)
+                    } else {
+                        ctx.fillStyle = '#e6ece8';
+                        ctx.font = '700 20px "Atkinson Hyperlegible", sans-serif';
+                        ctx.fillText(String(r.v), tx, r.y - 1);
+                        ctx.fillStyle = '#a9b8b2';
+                        ctx.font = '400 12.5px "Atkinson Hyperlegible", sans-serif';
+                        ctx.fillText(`${r.nome} (${pct}%)`, tx, r.y + 16);
+                    }
+                });
+                ctx.restore();
+            },
             // o mouse aponta na rosca achatada: converte para a rosca "reta" (tooltip certo)
             beforeEvent(chart, args) {
                 const c = this._centro(chart), e = args.event;
@@ -3876,7 +3941,7 @@
                 plugins: [plugin3D],
                 options: {
                     cutout: '45%',
-                    layout: { padding: { top: 10, bottom: 10 } },
+                    layout: { padding: window.innerWidth < 700 ? { top: 10, bottom: 6, left: 48, right: 48 } : { top: 10, bottom: 10, left: 170, right: 170 } },
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
@@ -3887,6 +3952,7 @@
                         title: {
                             display: true,
                             text: 'Status dos Equipamentos',
+                            padding: { top: 4, bottom: 34 },
                             color: '#e6ece8',
                             font: { family: 'Atkinson Hyperlegible', size: 16, weight: 'bold' }
                         }
