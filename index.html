@@ -1175,6 +1175,8 @@
         .aviso-ver-como button { margin-left: 10px; }
         /* Professor só vê a aba Agendamentos */
         body.modo-professor .nav-tab:not([data-prof]) { display: none; }
+        /* administradora: só empréstimos (sem cadastro, edição, baixa ou exclusão de aparelhos) */
+        body.modo-admin .nav-tab[data-gerente], body.modo-admin .so-gerente { display: none !important; }
         body.modo-professor #syncStatus { display: none; }
         .sync-status { font-size: 13px; padding: 4px 10px; border-radius: 14px; margin-right: 8px; white-space: nowrap; }
         .sync-status:empty { display: none; }
@@ -1812,13 +1814,13 @@
                 <div class="nav-tab active" data-short="Início" onclick="openTab('dashboard')">
                     <i class="fas fa-chart-line"></i> Dashboard
                 </div>
-                <div class="nav-tab" data-short="Cadastro" onclick="openTab('register')">
+                <div class="nav-tab" data-gerente="1" data-short="Cadastro" onclick="openTab('register')">
                     <i class="fas fa-cubes"></i> Cadastro
                 </div>
                 <div class="nav-tab" data-prof="1" data-short="Agenda" onclick="openTab('agenda')">
                     <i class="fas fa-calendar-check"></i> Agendamentos
                 </div>
-                <div class="nav-tab" data-short="Manut." onclick="openTab('maintenance')">
+                <div class="nav-tab" data-gerente="1" data-short="Manut." onclick="openTab('maintenance')">
                     <i class="fas fa-tools"></i> MANUTENÇÃO
                 </div>
                 <div class="nav-tab" data-short="Relatório" onclick="openTab('reports')">
@@ -2069,6 +2071,7 @@
                         <button class="btn btn-secondary btn-sm" onclick="massaLocal()"><i class="fas fa-map-marker-alt"></i> Mudar local</button>
                     </span>
                     <button class="btn btn-secondary btn-sm" onclick="printQrLabelsFor([...massaSel])"><i class="fas fa-qrcode"></i> Etiquetas</button>
+                    <button class="btn btn-danger btn-sm so-gerente" onclick="excluirAparelhos([...massaSel])"><i class="fas fa-trash"></i> Excluir</button>
                     <button class="btn btn-link btn-sm" onclick="massaLimpar()">Limpar seleção</button>
                     <span id="massaMsg" class="massa-msg"></span>
                 </div>
@@ -3244,7 +3247,10 @@
         const registrantes = {
             "PROATI - 001": "Raul Pereira Vilera Junior",
             "CGP - 004": "Erineide Leite Aragão Nery",
-            "CGP - 005": "Patrícia Gomes Rocha Ribeiro"
+            "CGP - 005": "Patrícia Gomes Rocha Ribeiro",
+            "PROATI - 002": "Bruna",
+            "GESTÃO - 001": "Juarez Gomes de Magalhães Filho",
+            "CGP - 006": "Regiane Curti de Souza Oliveira"
         };
 
         const EQUIPAMENTOS = {
@@ -4738,10 +4744,10 @@ Data: ${formatDate(reserve.date)}`);
                         <td>${eq.location}</td>
                         <td>${formatDate(eq.registrationDate)}</td>
                         <td class="action-buttons">
-                            <button class="action-btn edit-btn" onclick="editEquipment('${eq.id}')">
+                            <button class="action-btn edit-btn so-gerente" onclick="editEquipment('${eq.id}')">
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <button class="action-btn delete-btn" onclick="deleteEquipment('${eq.id}')">
+                            <button class="action-btn delete-btn so-gerente" onclick="deleteEquipment('${eq.id}')">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </td>
@@ -6338,6 +6344,7 @@ Data: ${formatDate(reserve.date)}`);
                     <td class="action-buttons" style="white-space:nowrap">
                         <button class="action-btn edit-btn" title="Editar" data-id="${escapeHtml(eq.id)}" onclick="editEquipment(this.dataset.id)"><i class="fas fa-edit"></i> Editar</button>
                         <button class="action-btn info-btn" title="Etiqueta QR" data-id="${escapeHtml(eq.id)}" onclick="printQrLabelsFor([this.dataset.id])"><i class="fas fa-qrcode"></i> QR</button>
+                        <button class="action-btn delete-btn so-gerente" title="Excluir aparelho" data-id="${escapeHtml(eq.id)}" onclick="excluirAparelhos([this.dataset.id])"><i class="fas fa-trash"></i></button>
                     </td>
                 </tr>`).join('');
             massaAtualizarBarra();
@@ -6530,7 +6537,7 @@ Data: ${formatDate(reserve.date)}`);
             idSuggested = false;
             document.getElementById('equipmentModalTitle').textContent = 'Cadastrar Novo Aparelho';
             document.getElementById('modal_equipmentType').value = '';
-            document.getElementById('modal_equipmentType').disabled = false;
+            travarCamposAparelho(false);
             const idInput = document.getElementById('modal_equipmentId');
             idInput.value = ''; idInput.readOnly = false;
             document.getElementById('modal_idHint').textContent = 'Sugerido automaticamente ao escolher o aparelho';
@@ -6565,8 +6572,17 @@ Data: ${formatDate(reserve.date)}`);
             document.getElementById('modal_registrationDate').value = /^\d{4}-\d{2}-\d{2}$/.test(eq.registrationDate || '') ? eq.registrationDate : '';
             document.getElementById('modal_equipmentNotes').value = eq.notes || '';
             setEquipmentModalMsg('', '');
+            travarCamposAparelho(!podeGerenciar);
             openModal('addEquipmentModal');
             setTimeout(() => document.getElementById('modal_equipmentCondition').focus(), 50);
+        }
+        // Administrador muda só a situação e as observações (ex.: avaria na devolução)
+        function travarCamposAparelho(travar) {
+            ['modal_equipmentType', 'modal_serialNumber', 'modal_equipmentLocation', 'modal_registrationDate'].forEach(id => {
+                document.getElementById(id).disabled = travar;
+            });
+            const cond = document.getElementById('modal_equipmentCondition');
+            [...cond.options].forEach(o => { o.disabled = travar && o.value === 'Desuso'; });
         }
 
         // Botão de lixeira do relatório: não apaga (manteria o histórico órfão), dá baixa como Desuso
@@ -6683,6 +6699,7 @@ Data: ${formatDate(reserve.date)}`);
         let userRole = null;            // 'gestor' | 'professor' (permissão real)
         let userNome = '';
         let isDev = false;              // desenvolvedor: acesso total + "Ver como"
+        let podeGerenciar = true;       // gestor/desenvolvedor; false = administrador (só empréstimos)
         let viewAs = null;              // { email, nome } quando o desenvolvedor vê como um professor
 
         function papelAtual() { return viewAs ? 'professor' : userRole; }
@@ -6746,6 +6763,10 @@ Data: ${formatDate(reserve.date)}`);
             }
             userRole = (!falhou && perfil && perfil.papel === 'professor') ? 'professor' : 'gestor';
             isDev = !falhou && perfil && perfil.papel === 'desenvolvedor';
+            // gerenciador (gestor/desenvolvedor) cadastra, edita e exclui; administrador só registra empréstimos
+            podeGerenciar = falhou || !perfil || perfil.papel === 'gestor' || perfil.papel === 'desenvolvedor';
+            document.body.classList.toggle('modo-admin', userRole === 'gestor' && !podeGerenciar);
+            if (userRole === 'gestor' && !podeGerenciar && ['register', 'maintenance'].some(t => document.getElementById(t).classList.contains('active'))) openTab('registration');
             userNome = (perfil && perfil.nome) || user.email;
             document.body.classList.toggle('modo-professor', userRole === 'professor');
             document.getElementById('currentUser').textContent = userRole === 'professor' ? userNome : user.email;
@@ -7939,6 +7960,33 @@ Data: ${formatDate(reserve.date)}`);
                     }
                 }, SCAN_IDLE_MS);
             });
+        }
+
+        // ---------- Excluir aparelhos (só gerenciador) ----------
+        async function excluirAparelhos(ids) {
+            if (!podeGerenciar) { alert('Somente gerenciadores podem excluir aparelhos.'); return; }
+            const itens = ids.map(id => findEquipmentById(id)).filter(Boolean);
+            const presos = itens.filter(f => ['Em uso', 'Reservado'].includes(f.eq.status));
+            const alvo = itens.filter(f => !['Em uso', 'Reservado'].includes(f.eq.status));
+            if (!alvo.length) { alert('Aparelhos emprestados ou reservados não podem ser excluídos. Faça a devolução primeiro.'); return; }
+            const nomes = alvo.slice(0, 8).map(f => f.eq.id).join(', ') + (alvo.length > 8 ? '…' : '');
+            if (!confirm(`Excluir de vez ${alvo.length} aparelho(s)?\n${nomes}\n\nIsto não pode ser desfeito. Para só tirar de uso, prefira "Dar baixa".` +
+                (presos.length ? `\n\n${presos.length} emprestado(s)/reservado(s) ficam de fora.` : ''))) return;
+            const lista = alvo.map(f => f.eq.id);
+            try {
+                for (let i = 0; i < lista.length; i += 80) {
+                    const { error } = await sb.from('aparelhos').delete().in('id', lista.slice(i, i + 80));
+                    if (error) throw error;
+                }
+            } catch (e) { console.error(e); alert('Não foi possível excluir: ' + (e.message || e)); return; }
+            const chaves = new Set(lista.map(codeKey));
+            for (const t of Object.keys(equipamentos)) equipamentos[t] = (equipamentos[t] || []).filter(e => !chaves.has(codeKey(e.id)));
+            lista.forEach(id => { syncedStatus.delete(id); massaSel.delete(id); });
+            persistData();
+            loadEquipmentTable();
+            try { updateDashboard(); } catch (e) {}
+            massaMsg('ok', `${lista.length} aparelho(s) excluído(s).`);
+            if (massaSel.size === 0) { const bar = document.getElementById('massaBar'); if (bar) bar.style.display = 'none'; }
         }
     </script>
 </body>
