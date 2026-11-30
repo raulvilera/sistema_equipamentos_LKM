@@ -1962,11 +1962,6 @@
                         <label for="dashboardEquipmentFilter">Filtrar por Equipamento</label>
                         <select id="dashboardEquipmentFilter" class="form-control" onchange="updateDashboard()">
                             <option value="all">Todos os Equipamentos</option>
-                            <option value="Notebook do aluno">Notebook do aluno</option>
-                            <option value="Chromebooks">Chromebooks</option>
-                            <option value="Smartphone">Smartphone</option>
-                            <option value="Tablets">Tablets</option>
-                            <option value="Notebook Ultra">Notebook Ultra</option>
                         </select>
                     </div>
                     <div class="filter-group">
@@ -3803,7 +3798,20 @@
         // Funções para dashboard
         // Números do Dashboard: contados dos aparelhos do banco (aparelhos em baixa não entram)
         function updateDashboard() {
-            const equipmentFilter = document.getElementById('dashboardEquipmentFilter').value;
+            // o filtro de aparelho mostra os tipos que existem no banco (com a quantidade)
+            const tipoSel = document.getElementById('dashboardEquipmentFilter');
+            const contTipo = {};
+            allEquipmentUnique().forEach(({ tipo, eq }) => { if (eq.status !== 'Desuso') contTipo[tipo] = (contTipo[tipo] || 0) + 1; });
+            const tipos = Object.keys(contTipo).sort((x, y) => x.localeCompare(y, 'pt-BR'));
+            const tipoAtual = tipoSel.value;
+            const assinatura = tipos.map(t => t + contTipo[t]).join('|');
+            if (tipoSel.dataset.opcoes !== assinatura) {
+                tipoSel.innerHTML = '<option value="all">Todos os Equipamentos</option>' +
+                    tipos.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t.charAt(0) + t.slice(1).toLowerCase())} (${contTipo[t]})</option>`).join('');
+                tipoSel.dataset.opcoes = assinatura;
+                tipoSel.value = tipos.includes(tipoAtual) ? tipoAtual : 'all';
+            }
+            const equipmentFilter = tipoSel.value;
             const locSel = document.getElementById('dashboardLocationFilter');
             // o filtro de local mostra os locais que existem nos aparelhos
             const locais = [...new Set(allEquipmentUnique().map(x => x.eq.location).filter(Boolean))].sort((x, y) => x.localeCompare(y, 'pt-BR'));
