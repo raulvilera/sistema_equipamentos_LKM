@@ -2012,7 +2012,7 @@
                             <div class="ag-linha">
                                 <div class="form-group">
                                     <label for="ag_periodo">Período</label>
-                                    <select id="ag_periodo" class="form-control" onchange="updateAgendaDisponivel()">
+                                    <select id="ag_periodo" class="form-control" onchange="montarAulas(); updateAgendaDisponivel()">
                                         <option>Manhã</option><option>Tarde</option><option>Noite</option>
                                     </select>
                                 </div>
@@ -7108,12 +7108,23 @@ Data: ${formatDate(reserve.date)}`);
             const turma = document.getElementById('ag_turma');
             const fonte = document.getElementById('studentClass');
             if (fonte && turma && turma.options.length <= 1) turma.innerHTML = fonte.innerHTML;
-            const aulas = document.getElementById('ag_aulas');
-            if (aulas && !aulas.children.length) {
-                aulas.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n =>
-                    `<label class="aula-chk"><input type="checkbox" value="${n}" onchange="updateAgendaDisponivel()"> ${n}ª</label>`).join('');
-            }
+            montarAulas();
             document.getElementById('ag_data').min = localDateISO();
+        }
+
+        // Quantidade de aulas por período: manhã 6, tarde 6, noite 5
+        const AULAS_POR_PERIODO = { 'Manhã': 6, 'Tarde': 6, 'Noite': 5 };
+        function montarAulas() {
+            const box = document.getElementById('ag_aulas');
+            if (!box) return;
+            const periodo = document.getElementById('ag_periodo').value;
+            const total = AULAS_POR_PERIODO[periodo] || 6;
+            const marcadas = new Set(aulasMarcadas());
+            if (box.dataset.total === String(total)) return;
+            box.dataset.total = total;
+            box.style.gridTemplateColumns = `repeat(${total}, 1fr)`;
+            box.innerHTML = Array.from({ length: total }, (_, i) => i + 1).map(n =>
+                `<label class="aula-chk"><input type="checkbox" value="${n}" ${marcadas.has(n) ? 'checked' : ''} onchange="updateAgendaDisponivel()"> ${n}ª</label>`).join('');
         }
 
         function fillAgendaSelects() {
@@ -7141,6 +7152,7 @@ Data: ${formatDate(reserve.date)}`);
         function onAgendaTurma() {
             const turma = document.getElementById('ag_turma').value;
             document.getElementById('ag_periodo').value = periodoDaTurma(turma);
+            montarAulas();
             document.getElementById('ag_sala').value = (typeof salasPorTurmaPeriodo !== 'undefined' && salasPorTurmaPeriodo[turma]) || '';
             updateAgendaDisponivel();
         }
