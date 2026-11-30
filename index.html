@@ -3719,6 +3719,58 @@
             alert(`Detalhes do Equipamento:\n\nTipo: ${equipment}\nNúmero de Série: ${serial}`);
         }
 
+        // ---------- Gráfico de rosca em 3D (inclinado, com espessura) ----------
+        const PIZZA3D = { incl: 0.58, prof: 28, zoom: 1.4 }; // zoom: aproveita a altura que sobra ao inclinar
+        function corEscura(hex, f) {
+            const n = parseInt(hex.slice(1), 16);
+            const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * f));
+            return `rgb(${c[0]},${c[1]},${c[2]})`;
+        }
+        const plugin3D = {
+            id: 'pizza3d',
+            _centro(chart) { const a = chart.getDatasetMeta(0).data[0]; return a ? { x: a.x, y: a.y } : null; },
+            _zoom(chart) { // aumenta até onde a largura deixa (não invade a legenda)
+                const a = chart.getDatasetMeta(0).data[0], ca = chart.chartArea;
+                return a && a.outerRadius ? Math.max(1, Math.min(PIZZA3D.zoom, (ca.width / 2 - 6) / a.outerRadius)) : 1;
+            },
+            _inclinar(ctx, c, desloc, z) {
+                ctx.translate(0, desloc - PIZZA3D.prof / 2);
+                ctx.translate(c.x, c.y); ctx.scale(z, z * PIZZA3D.incl); ctx.translate(-c.x, -c.y);
+            },
+            beforeDatasetsDraw(chart) {
+                const meta = chart.getDatasetMeta(0), c = this._centro(chart);
+                if (!c) return;
+                const ctx = chart.ctx, cores = chart.data.datasets[0].backgroundColor, z = this._zoom(chart);
+                // laterais: a mesma fatia repetida para baixo, mais escura
+                for (let d = PIZZA3D.prof; d >= 1; d--) {
+                    ctx.save();
+                    this._inclinar(ctx, c, d, z);
+                    meta.data.forEach((arc, i) => {
+                        if (!chart.getDataVisibility(i) || arc.endAngle - arc.startAngle <= 0) return;
+                        ctx.beginPath();
+                        ctx.arc(arc.x, arc.y, arc.outerRadius, arc.startAngle, arc.endAngle);
+                        ctx.arc(arc.x, arc.y, arc.innerRadius, arc.endAngle, arc.startAngle, true);
+                        ctx.closePath();
+                        ctx.fillStyle = corEscura(cores[i], d === PIZZA3D.prof ? 0.45 : 0.62);
+                        ctx.fill();
+                    });
+                    ctx.restore();
+                }
+                // tampo: a rosca normal, achatada
+                ctx.save();
+                this._inclinar(ctx, c, 0, z);
+            },
+            afterDatasetsDraw(chart) { if (this._centro(chart)) chart.ctx.restore(); },
+            // o mouse aponta na rosca achatada: converte para a rosca "reta" (tooltip certo)
+            beforeEvent(chart, args) {
+                const c = this._centro(chart), e = args.event;
+                if (!c || e.y == null) return;
+                const z = this._zoom(chart);
+                e.x = c.x + (e.x - c.x) / z;
+                e.y = c.y + (e.y - c.y + PIZZA3D.prof / 2) / (z * PIZZA3D.incl);
+            }
+        };
+
         function updateChart(inUse, available, maintenance, damaged) {
             const ctx = document.getElementById('equipmentStatusChart').getContext('2d');
             
@@ -3735,15 +3787,21 @@
                         data: [inUse, available, maintenance, damaged],
                         backgroundColor: ['#6aa6f8', '#5cc98f', '#f0954a', '#ef6b6b'],
                         borderColor: '#18221f',
-                        borderWidth: 3
+                        borderWidth: 2,
+                        hoverOffset: 0,
+                        hoverBorderColor: '#f2c14e',
+                        hoverBorderWidth: 3
                     }]
                 },
+                plugins: [plugin3D],
                 options: {
+                    cutout: '45%',
+                    layout: { padding: { top: 10, bottom: 10 } },
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
                         legend: {
-                            position: 'right',
+                            position: window.innerWidth < 700 ? 'bottom' : 'right',
                             labels: { color: '#e6ece8', font: { family: 'Atkinson Hyperlegible', size: 14 } }
                         },
                         title: {
