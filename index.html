@@ -7591,18 +7591,18 @@ Data: ${formatDate(reserve.date)}`);
                 lista.forEach(eq => {
                     const row = document.createElement('tr');
                     row.innerHTML = `
-                        <td>${eq.id}</td>
-                        <td>${tipo}</td>
-                        <td>${eq.serial}</td>
+                        <td><strong>${escapeHtml(eq.id)}</strong></td>
+                        <td>${escapeHtml(tipo)}</td>
+                        <td>${escapeHtml(eq.serial || '')}</td>
                         <td>
                             <span class="badge ${getStatusBadgeClass(eq.status)}">
-                                ${eq.status}
+                                ${escapeHtml(eq.status)}
                             </span>
                         </td>
-                        <td>${eq.location}</td>
+                        <td>${escapeHtml(eq.location || '')}</td>
                         <td>${formatDate(eq.registrationDate)}</td>
                         <td>
-                            <button class="action-btn info-btn" onclick="showHistoryDetails('${eq.id}')">
+                            <button class="action-btn info-btn" data-id="${escapeHtml(eq.id)}" onclick="showEquipmentDetails(this.dataset.id)">
                                 <i class="fas fa-info-circle"></i> Detalhes
                             </button>
                         </td>
