@@ -1679,6 +1679,35 @@
                   background: transparent; color: #a9b8b2; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 17px; padding: 0; }
         .pw-eye:hover { color: var(--giz-amarelo); background: rgba(255,255,255,.05); }
         .pw-eye:focus-visible { outline: 2px solid var(--giz-amarelo); outline-offset: 1px; }
+
+        /* ===== CADASTRO EM MASSA ===== */
+        .sel-col { width: 38px; text-align: center; }
+        .sel-col input { width: 18px; height: 18px; cursor: pointer; accent-color: #f2c14e; }
+        .data-table tr.sel td { background: rgba(242,193,78,.08); }
+        .massa-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px;
+                     background: #232f2b; border: 1px solid #f2c14e; border-radius: 12px; }
+        .massa-qtd { color: var(--giz); margin-right: 6px; } .massa-qtd strong { color: #f2c14e; font-size: 18px; }
+        .massa-local { display: inline-flex; gap: 6px; align-items: center; }
+        .massa-local select { width: auto; min-width: 170px; padding: 6px 10px; height: auto; }
+        .massa-msg { flex-basis: 100%; font-size: 14px; } .massa-msg:empty { display: none; }
+        .massa-msg.ok { color: #4ade80; } .massa-msg.error { color: #f87171; } .massa-msg.warn { color: #f2c14e; }
+        .btn-warning { background: transparent; color: #f2c14e; border: 1px solid rgba(242,193,78,.6); }
+        .btn-warning:hover { background: #f2c14e; color: #111917; }
+        .btn-link { background: none; border: 0; color: #7DB3FF; text-decoration: underline; }
+        .recad-ajuda { color: #a9b8b2; margin-top: 0; }
+        .recad-cont { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+        .recad-cont span { background: var(--lousa-2); border: 1px solid var(--lousa-3); border-radius: 14px; padding: 4px 12px; font-size: 14px; }
+        .recad-cont strong { color: #f2c14e; margin-left: 4px; }
+        .recad-log { list-style: none; padding: 0; margin: 0; max-height: 260px; overflow: auto; font-size: 14px; }
+        .recad-log li { padding: 6px 2px; border-bottom: 1px dashed var(--lousa-3); }
+        .recad-novos { margin: 8px 0; padding: 10px 12px; border: 1px dashed #f2c14e; border-radius: 10px; }
+        .recad-novos button { margin: 4px 6px 0 0; }
+        @media (max-width: 768px) {
+            .data-table td.sel-col { justify-content: flex-start; }
+            .data-table td.sel-col::before { content: 'Selecionar'; }
+            .massa-bar { top: 0; }
+            .massa-local { flex: 1 1 100%; } .massa-local select { flex: 1; }
+        }
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
         }
@@ -2017,6 +2046,9 @@
                         <button class="btn btn-success" onclick="showLoteModal()" style="margin-right:6px">
                             <i class="fas fa-layer-group"></i> Cadastrar lote
                         </button>
+                        <button class="btn btn-warning" onclick="abrirRecadastro()" style="margin-right:6px" title="Ler o QR Code de cada aparelho que continua na escola">
+                            <i class="fas fa-redo"></i> Recadastrar pela leitura
+                        </button>
                         <button class="btn btn-primary" onclick="showAddEquipmentModal()">
                             <i class="fas fa-plus"></i> Novo Aparelho
                         </button>
@@ -2024,11 +2056,25 @@
                 </div>
 
                 <div id="equipmentCounters" class="equipment-counters"></div>
+
+                <div id="massaBar" class="massa-bar" style="display:none">
+                    <span class="massa-qtd"><strong id="massaQtd">0</strong> selecionado(s)</span>
+                    <button class="btn btn-danger btn-sm" onclick="massaBaixa()"><i class="fas fa-archive"></i> Dar baixa</button>
+                    <button class="btn btn-success btn-sm" onclick="massaReativar()"><i class="fas fa-check"></i> Recadastrar como disponível</button>
+                    <span class="massa-local">
+                        <select id="massaLocal" class="form-control"></select>
+                        <button class="btn btn-secondary btn-sm" onclick="massaLocal()"><i class="fas fa-map-marker-alt"></i> Mudar local</button>
+                    </span>
+                    <button class="btn btn-secondary btn-sm" onclick="printQrLabelsFor([...massaSel])"><i class="fas fa-qrcode"></i> Etiquetas</button>
+                    <button class="btn btn-link btn-sm" onclick="massaLimpar()">Limpar seleção</button>
+                    <span id="massaMsg" class="massa-msg"></span>
+                </div>
                 
                 <div class="table-responsive">
                     <table class="data-table">
                         <thead>
                             <tr>
+                                <th class="sel-col"><input type="checkbox" id="massaTodos" title="Selecionar todos os aparelhos da lista" onchange="massaTodos(this.checked)"></th>
                                 <th>Nº Identificação</th>
                                 <th>Aparelho</th>
                                 <th>Nº de Série</th>
@@ -2856,6 +2902,29 @@
             </div>
 
             <!-- Modal: cadastro em lote (remessa nova) -->
+            <div id="recadModal" class="modal">
+                <div class="modal-content" style="max-width:720px">
+                    <div class="modal-header">
+                        <h3 class="modal-title">Recadastrar pela leitura do QR Code</h3>
+                        <button class="modal-close" onclick="fecharRecadastro()">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="recad-ajuda">Leia o QR Code de cada aparelho que continua na escola. Aparelhos que estavam em <strong>baixa</strong> voltam como <strong>Disponível</strong>; os demais ficam confirmados com a data de hoje. Os códigos continuam os mesmos.</p>
+                        <div class="scan-row">
+                            <input type="text" id="recadInput" class="form-control scan-input" autocomplete="off" spellcheck="false" placeholder="Leia o QR Code do aparelho…">
+                            <button type="button" class="btn cam-btn" onclick="abrirCameraRecadastro()"><i class="fas fa-camera"></i> <span>Câmera</span></button>
+                        </div>
+                        <div id="recadStatus" class="scan-status">Pronto para ler.</div>
+                        <div class="recad-cont" id="recadCont"></div>
+                        <div id="recadNovos"></div>
+                        <ul class="recad-log" id="recadLog"></ul>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="fecharRecadastro()">Concluir</button>
+                    </div>
+                </div>
+            </div>
+
             <div id="loteModal" class="modal">
                 <div class="modal-content" style="max-width:760px">
                     <div class="modal-header">
@@ -5714,6 +5783,7 @@ Data: ${formatDate(reserve.date)}`);
                     beep('warn');
                     return true;
                 }
+                if (recad.aberto && getComputedStyle(document.getElementById('recadModal')).display !== 'none') { handleRecadScan(code); return true; }
                 if (document.getElementById('register').classList.contains('active')) {
                     handleCadastroScan(code);
                     return true;
@@ -6134,11 +6204,15 @@ Data: ${formatDate(reserve.date)}`);
             }).sort((a, b) => a.tipo.localeCompare(b.tipo) || String(a.eq.id).localeCompare(String(b.eq.id), 'pt-BR', { numeric: true }));
 
             if (!lista.length) {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#7f8c8d;">Nenhum aparelho encontrado.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#7f8c8d;">Nenhum aparelho encontrado.</td></tr>';
+                massaListaVisivel = [];
+                massaAtualizarBarra();
                 return;
             }
+            massaListaVisivel = lista.map(x => x.eq.id);
             tbody.innerHTML = lista.map(({ tipo, eq }) => `
-                <tr>
+                <tr class="${massaSel.has(eq.id) ? 'sel' : ''}">
+                    <td class="sel-col"><input type="checkbox" data-id="${escapeHtml(eq.id)}" ${massaSel.has(eq.id) ? 'checked' : ''} onchange="massaMarcar(this.dataset.id, this.checked, this)" aria-label="Selecionar ${escapeHtml(eq.id)}"></td>
                     <td><strong>${escapeHtml(eq.id)}</strong></td>
                     <td>${escapeHtml(tipo)}</td>
                     <td>${escapeHtml(eq.serial)}</td>
@@ -6151,6 +6225,7 @@ Data: ${formatDate(reserve.date)}`);
                         <button class="action-btn info-btn" title="Etiqueta QR" data-id="${escapeHtml(eq.id)}" onclick="printQrLabelsFor([this.dataset.id])"><i class="fas fa-qrcode"></i> QR</button>
                     </td>
                 </tr>`).join('');
+            massaAtualizarBarra();
         }
         function searchEquipment() { loadEquipmentTable(); }
         function filterEquipment() { loadEquipmentTable(); }
@@ -7486,6 +7561,197 @@ Data: ${formatDate(reserve.date)}`);
             });
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', instalarOlhoSenha); else instalarOlhoSenha();
+
+        // =====================================================================
+        //  CADASTRO EM MASSA — selecionar vários aparelhos e recadastrar pela leitura
+        // =====================================================================
+        const massaSel = new Set();
+        let massaListaVisivel = [];
+        const LOCAIS_PADRAO = () => [...document.getElementById('modal_equipmentLocation').options].map(o => o.value).filter(Boolean);
+
+        function massaMarcar(id, on, cb) {
+            on ? massaSel.add(id) : massaSel.delete(id);
+            if (cb) cb.closest('tr').classList.toggle('sel', on);
+            massaAtualizarBarra();
+        }
+        function massaTodos(on) {
+            massaListaVisivel.forEach(id => on ? massaSel.add(id) : massaSel.delete(id));
+            loadEquipmentTable();
+        }
+        function massaLimpar() { massaSel.clear(); massaMsg('', ''); loadEquipmentTable(); }
+        function massaMsg(tipo, html) { const m = document.getElementById('massaMsg'); if (m) { m.className = 'massa-msg ' + tipo; m.innerHTML = html; } }
+        function massaAtualizarBarra() {
+            // descarta selecionados que não existem mais
+            [...massaSel].forEach(id => { if (!findEquipmentById(id)) massaSel.delete(id); });
+            const bar = document.getElementById('massaBar');
+            if (!bar) return;
+            bar.style.display = massaSel.size ? '' : 'none';
+            document.getElementById('massaQtd').textContent = massaSel.size;
+            const sel = document.getElementById('massaLocal');
+            if (sel && !sel.options.length) sel.innerHTML = '<option value="">Novo local…</option>' + LOCAIS_PADRAO().map(l => `<option>${escapeHtml(l)}</option>`).join('');
+            const todos = document.getElementById('massaTodos');
+            if (todos) {
+                const marcados = massaListaVisivel.filter(id => massaSel.has(id)).length;
+                todos.checked = !!massaListaVisivel.length && marcados === massaListaVisivel.length;
+                todos.indeterminate = marcados > 0 && marcados < massaListaVisivel.length;
+            }
+        }
+
+        // grava várias alterações no banco (em partes) e atualiza a tela
+        async function massaGravar(itens, campos, acaoHist, obs) {
+            if (!cloudReady) throw new Error('Sem conexão com o banco.');
+            const ids = itens.map(x => x.eq.id);
+            for (let i = 0; i < ids.length; i += 80) {
+                const { error } = await sb.from('aparelhos').update(campos).in('id', ids.slice(i, i + 80));
+                if (error) throw error;
+            }
+            itens.forEach(({ eq }) => {
+                const antes = eq.status;
+                if (campos.status) { eq.status = campos.status; syncedStatus.set(eq.id, campos.status); }
+                if (campos.local) eq.location = campos.local;
+                if (campos.data_registro) eq.registrationDate = campos.data_registro;
+                if (acaoHist && antes !== eq.status) logMov(acaoHist, eq.id, null, obs);
+            });
+            persistData();
+            loadEquipmentTable();
+            try { updateDashboard(); } catch (e) {}
+        }
+        function massaItens() { return [...massaSel].map(id => findEquipmentById(id)).filter(Boolean).map(f => ({ tipo: f.type, eq: f.eq })); }
+
+        async function massaBaixa() {
+            const itens = massaItens();
+            const fora = itens.filter(x => ['Em uso', 'Reservado'].includes(x.eq.status));
+            const alvo = itens.filter(x => !['Em uso', 'Reservado', 'Desuso'].includes(x.eq.status));
+            if (!alvo.length) { massaMsg('warn', fora.length ? 'Os selecionados estão emprestados/reservados ou já em baixa.' : 'Os selecionados já estão em baixa.'); return; }
+            if (!confirm(`Dar baixa em ${alvo.length} aparelho(s)?\n\nEles saem das listas de empréstimo, mas o histórico continua guardado. Depois é só ler o QR Code de cada um em "Recadastrar pela leitura" para voltarem.` +
+                (fora.length ? `\n\n${fora.length} emprestado(s)/reservado(s) ficam de fora.` : ''))) return;
+            massaMsg('', '<i class="fas fa-sync fa-spin"></i> Salvando…');
+            try {
+                await massaGravar(alvo, { status: 'Desuso' }, 'Baixa', 'Baixa em massa para recadastro');
+                massaSel.clear(); loadEquipmentTable();
+                massaMsg('ok', `${alvo.length} aparelho(s) com baixa.` + (fora.length ? ` ${fora.length} emprestado(s)/reservado(s) ficaram de fora.` : ''));
+                document.getElementById('massaBar').style.display = '';
+            } catch (e) { console.error(e); massaMsg('error', 'Não foi possível salvar: ' + escapeHtml(e.message || e)); }
+        }
+        async function massaReativar() {
+            const itens = massaItens();
+            const alvo = itens.filter(x => !['Em uso', 'Reservado'].includes(x.eq.status));
+            if (!alvo.length) { massaMsg('warn', 'Os selecionados estão emprestados ou reservados.'); return; }
+            if (!confirm(`Recadastrar ${alvo.length} aparelho(s) como Disponível, com a data de hoje?`)) return;
+            massaMsg('', '<i class="fas fa-sync fa-spin"></i> Salvando…');
+            try {
+                await massaGravar(alvo, { status: 'Disponível', data_registro: localDateISO() }, 'Liberado', 'Recadastro');
+                massaMsg('ok', `${alvo.length} aparelho(s) recadastrado(s) como Disponível.`);
+            } catch (e) { console.error(e); massaMsg('error', 'Não foi possível salvar: ' + escapeHtml(e.message || e)); }
+        }
+        async function massaLocal() {
+            const local = document.getElementById('massaLocal').value;
+            if (!local) { massaMsg('warn', 'Escolha o novo local na lista.'); return; }
+            const itens = massaItens();
+            massaMsg('', '<i class="fas fa-sync fa-spin"></i> Salvando…');
+            try {
+                await massaGravar(itens, { local });
+                massaMsg('ok', `${itens.length} aparelho(s) agora em "${escapeHtml(local)}".`);
+            } catch (e) { console.error(e); massaMsg('error', 'Não foi possível salvar: ' + escapeHtml(e.message || e)); }
+        }
+
+        // ---------- Recadastro pela leitura ----------
+        const recad = { aberto: false, feitos: new Set(), novos: [], fila: Promise.resolve() };
+        function abrirRecadastro() {
+            recad.aberto = true;
+            openModal('recadModal');
+            const inp = document.getElementById('recadInput');
+            anexarLeitor(inp, handleRecadScan);
+            recadRender();
+            if (!telaToque()) setTimeout(() => inp.focus(), 60);
+        }
+        function fecharRecadastro() { recad.aberto = false; closeModal('recadModal'); loadEquipmentTable(); }
+        function abrirCameraRecadastro() {
+            abrirCamera({ titulo: 'Recadastrar aparelhos', sub: 'Leia o QR Code de cada aparelho que continua na escola.', onCode: handleRecadScan, statusId: 'recadStatus', continuo: true });
+            camera.contador = () => recad.feitos.size + ' recadastrado(s) nesta leitura';
+        }
+        function recadFeedback(tipo, html) {
+            const st = document.getElementById('recadStatus');
+            st.className = 'scan-status ' + tipo; st.innerHTML = html;
+        }
+        function recadRender() {
+            const base = allEquipmentUnique();
+            const baixa = base.filter(x => x.eq.status === 'Desuso').length;
+            document.getElementById('recadCont').innerHTML =
+                `<span>Recadastrados agora<strong>${recad.feitos.size}</strong></span><span>Ainda em baixa<strong>${baixa}</strong></span><span>Total no sistema<strong>${base.length}</strong></span>`;
+            document.getElementById('recadNovos').innerHTML = recad.novos.length
+                ? `<div class="recad-novos">Códigos lidos que <strong>não estão cadastrados</strong>:<br>${recad.novos.map(c =>
+                    `<button class="btn btn-primary btn-sm" data-c="${escapeHtml(c)}" onclick="recadCadastrarNovo(this.dataset.c)"><i class="fas fa-plus"></i> Cadastrar ${escapeHtml(c)}</button>`).join('')}</div>` : '';
+        }
+        function recadLog(html) {
+            const ul = document.getElementById('recadLog');
+            const li = document.createElement('li');
+            li.innerHTML = `<span style="color:#7f8c8d">${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span> ${html}`;
+            ul.prepend(li);
+        }
+        function recadCadastrarNovo(code) {
+            recad.novos = recad.novos.filter(c => c !== code);
+            recadRender();
+            closeModal('recadModal');
+            showAddEquipmentModal();
+            document.getElementById('modal_equipmentId').value = code;
+            setEquipmentModalMsg('warn', `Cadastre o aparelho <strong>${escapeHtml(code)}</strong>. Depois clique em "Recadastrar pela leitura" para continuar.`);
+            recad.aberto = false;
+        }
+        function handleRecadScan(code) { recad.fila = recad.fila.then(() => recadastrar(code)).catch(e => console.error(e)); }
+        async function recadastrar(code) {
+            const found = findEquipmentByScan(code);
+            if (!found) {
+                beep('warn');
+                const c = String(code).trim();
+                if (!recad.novos.includes(c)) recad.novos.push(c);
+                recadFeedback('warn', `<strong>${escapeHtml(c)}</strong> não está cadastrado. Use o botão abaixo para cadastrar.`);
+                recadLog(`⚠️ ${escapeHtml(c)} — não cadastrado`);
+                recadRender();
+                return;
+            }
+            const { type, eq } = found;
+            if (recad.feitos.has(eq.id)) { beep('warn'); recadFeedback('warn', `<strong>${escapeHtml(eq.id)}</strong> já foi recadastrado agora.`); return; }
+            const hoje = localDateISO();
+            const campos = { data_registro: hoje };
+            let texto;
+            if (eq.status === 'Desuso') { campos.status = 'Disponível'; texto = 'voltou como Disponível'; }
+            else if (['Em uso', 'Reservado'].includes(eq.status)) texto = `confirmado (está ${eq.status.toLowerCase()})`;
+            else texto = `confirmado (${eq.status})`;
+            try {
+                await massaGravar([{ tipo: type, eq }], campos, 'Liberado', 'Recadastro pela leitura');
+                recad.feitos.add(eq.id);
+                beep('ok');
+                recadFeedback('ok', `<strong>${escapeHtml(eq.id)}</strong> (${escapeHtml(type)}) ${texto}. Pode ler o próximo.`);
+                recadLog(`✅ ${escapeHtml(eq.id)} — ${escapeHtml(type)} — ${texto}`);
+            } catch (e) {
+                console.error(e); beep('error');
+                recadFeedback('error', `Não foi possível salvar ${escapeHtml(eq.id)}: ${escapeHtml(e.message || e)}`);
+            }
+            recadRender();
+        }
+
+        // Campo de leitura genérico (mesma regra do leitor USB do Registro)
+        function anexarLeitor(input, handler) {
+            if (!input || input._ok) return;
+            input._ok = true;
+            let tFirst = 0, tLast = 0, n = 0, prev = 0, timer = null;
+            const processa = () => { clearTimeout(timer); const v = input.value.trim(); input.value = ''; prev = 0; n = 0; if (v) handler(v); };
+            input.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 'Tab') && input.value.trim()) { e.preventDefault(); processa(); } });
+            input.addEventListener('input', () => {
+                const now = performance.now(), len = input.value.length, add = len - prev; prev = len;
+                if (!len) { n = 0; return; }
+                if (add <= 0) return;
+                if (n === 0 || now - tLast > 300) { tFirst = now; n = 0; }
+                n += add; tLast = now;
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    if ((n >= SCAN_MIN_CHARS && tLast === tFirst) || (n >= SCAN_MIN_CHARS && (tLast - tFirst) / Math.max(1, n - 1) <= SCAN_MAX_MS_PER_CHAR) || codigoCompleto(input.value.trim())) {
+                        swallowEnterUntil = performance.now() + 600; processa();
+                    }
+                }, SCAN_IDLE_MS);
+            });
+        }
     </script>
 </body>
 </html>
