@@ -1700,6 +1700,9 @@
         .recad-cont strong { color: #f2c14e; margin-left: 4px; }
         .recad-log { list-style: none; padding: 0; margin: 0; max-height: 260px; overflow: auto; font-size: 14px; }
         .recad-log li { padding: 6px 2px; border-bottom: 1px dashed var(--lousa-3); }
+        .recad-form { margin: 10px 0; padding: 12px 14px; border: 1.5px solid #f2c14e; border-radius: 12px; background: rgba(242,193,78,.06); }
+        .recad-form-tit { margin-bottom: 8px; font-size: 16px; } .recad-form-tit strong { color: #f2c14e; font-size: 18px; }
+        .recad-form-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .recad-novos { margin: 8px 0; padding: 10px 12px; border: 1px dashed #f2c14e; border-radius: 10px; }
         .recad-novos button { margin: 4px 6px 0 0; }
         @media (max-width: 768px) {
@@ -2909,13 +2912,39 @@
                         <button class="modal-close" onclick="fecharRecadastro()">&times;</button>
                     </div>
                     <div class="modal-body">
-                        <p class="recad-ajuda">Leia o QR Code de cada aparelho que continua na escola. Aparelhos que estavam em <strong>baixa</strong> voltam como <strong>Disponível</strong>; os demais ficam confirmados com a data de hoje. Os códigos continuam os mesmos.</p>
+                        <p class="recad-ajuda">Leia o QR Code (etiqueta) de cada aparelho. Se ele já existe, fica confirmado com a data de hoje (se estava em <strong>baixa</strong>, volta como <strong>Disponível</strong>). Se não existe, abre o cadastro rápido com o mesmo código: confira o aparelho, digite ou leia o <strong>nº de série</strong> e tecle Enter.</p>
                         <div class="scan-row">
                             <input type="text" id="recadInput" class="form-control scan-input" autocomplete="off" spellcheck="false" placeholder="Leia o QR Code do aparelho…">
                             <button type="button" class="btn cam-btn" onclick="abrirCameraRecadastro()"><i class="fas fa-camera"></i> <span>Câmera</span></button>
                         </div>
                         <div id="recadStatus" class="scan-status">Pronto para ler.</div>
                         <div class="recad-cont" id="recadCont"></div>
+                        <div id="recadNovoForm" class="recad-form" style="display:none">
+                            <div class="recad-form-tit">Novo cadastro: <strong id="recadNovoCod"></strong></div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="recadNovoTipo">Aparelho</label>
+                                    <select id="recadNovoTipo" class="form-control">
+                                        <option value="CHROMEBOOK">CHROMEBOOK</option><option value="NOTEBOOK">NOTEBOOK</option>
+                                        <option value="SMARTPHONE">SMARTPHONE</option><option value="TABLET">TABLET</option>
+                                        <option value="HEAD SET">HEAD SET</option><option value="CAIXA DE SOM">CAIXA DE SOM</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="recadNovoSerie">Nº de série</label>
+                                    <input type="text" id="recadNovoSerie" class="form-control" autocomplete="off" spellcheck="false" placeholder="Digite ou leia o código de barras da série">
+                                </div>
+                                <div class="form-group">
+                                    <label for="recadNovoLocal">Local</label>
+                                    <select id="recadNovoLocal" class="form-control"></select>
+                                </div>
+                            </div>
+                            <div class="recad-form-acoes">
+                                <button class="btn btn-success" onclick="recadSalvarNovo()"><i class="fas fa-check"></i> Salvar (Enter)</button>
+                                <button class="btn btn-secondary" onclick="recadPularNovo()">Pular</button>
+                                <span id="recadNovoMsg" class="massa-msg"></span>
+                            </div>
+                        </div>
                         <div id="recadNovos"></div>
                         <ul class="recad-log" id="recadLog"></ul>
                     </div>
@@ -3404,10 +3433,12 @@
 
         // Dados de equipamentos
         const equipamentos = {
-            "CHROMEBOOK": EQUIPAMENTOS.CHROMEBOOK,
-            "NOTEBOOK": EQUIPAMENTOS.NOTEBOOK,
-            "SMARTPHONE": EQUIPAMENTOS.SMARTPHONE,
-            "TABLET": EQUIPAMENTOS.TABLETS,
+            // A lista vem sempre do banco (aba Cadastro). Nada fixo aqui, para um
+            // banco vazio continuar vazio (recadastro do zero).
+            "CHROMEBOOK": [],
+            "NOTEBOOK": [],
+            "SMARTPHONE": [],
+            "TABLET": [],
             "HEAD SET": [],
             "CAIXA DE SOM": []
         };
@@ -5985,7 +6016,7 @@ Data: ${formatDate(reserve.date)}`);
         // Aplica os status do banco nos aparelhos da tela (e inclui aparelhos novos cadastrados no banco)
         // A lista de aparelhos passa a vir do banco (cadastros novos, avarias, baixas)
         function applyAparelhos(rows) {
-            if (rows.length) {
+            {
                 const novo = {};
                 Object.keys(equipamentos).forEach(t => { novo[t] = []; });
                 rows.forEach(a => {
@@ -7656,7 +7687,7 @@ Data: ${formatDate(reserve.date)}`);
         }
 
         // ---------- Recadastro pela leitura ----------
-        const recad = { aberto: false, feitos: new Set(), novos: [], fila: Promise.resolve() };
+        const recad = { aberto: false, feitos: new Set(), novos: [], fila: Promise.resolve(), atual: null, ultimoTipo: '', ultimoLocal: '' };
         function abrirRecadastro() {
             recad.aberto = true;
             openModal('recadModal');
@@ -7678,9 +7709,9 @@ Data: ${formatDate(reserve.date)}`);
             const base = allEquipmentUnique();
             const baixa = base.filter(x => x.eq.status === 'Desuso').length;
             document.getElementById('recadCont').innerHTML =
-                `<span>Recadastrados agora<strong>${recad.feitos.size}</strong></span><span>Ainda em baixa<strong>${baixa}</strong></span><span>Total no sistema<strong>${base.length}</strong></span>`;
+                `<span>Lidos agora<strong>${recad.feitos.size}</strong></span>` + (baixa ? `<span>Ainda em baixa<strong>${baixa}</strong></span>` : '') + `<span>Total no sistema<strong>${base.length}</strong></span>`;
             document.getElementById('recadNovos').innerHTML = recad.novos.length
-                ? `<div class="recad-novos">Códigos lidos que <strong>não estão cadastrados</strong>:<br>${recad.novos.map(c =>
+                ? `<div class="recad-novos">Na fila para cadastrar:<br>${recad.novos.map(c =>
                     `<button class="btn btn-primary btn-sm" data-c="${escapeHtml(c)}" onclick="recadCadastrarNovo(this.dataset.c)"><i class="fas fa-plus"></i> Cadastrar ${escapeHtml(c)}</button>`).join('')}</div>` : '';
         }
         function recadLog(html) {
@@ -7690,24 +7721,97 @@ Data: ${formatDate(reserve.date)}`);
             ul.prepend(li);
         }
         function recadCadastrarNovo(code) {
+            if (recad.atual) { recadFeedback('warn', `Termine o cadastro de ${escapeHtml(recad.atual)} primeiro.`); return; }
             recad.novos = recad.novos.filter(c => c !== code);
+            recadAbrirNovo(code);
+        }
+        // Aparelho pelo começo do código (CHB-, CB-, NB-, N°, TB-…)
+        function tipoPeloCodigo(code) {
+            const k = String(code).toUpperCase().trim();
+            if (/^C(H)?B|^CBH/.test(k)) return 'CHROMEBOOK';
+            if (/^NB/.test(k)) return 'NOTEBOOK';
+            if (/^N\s*[°ºO]|^SP|^CEL/.test(k)) return 'SMARTPHONE';
+            if (/^TB|^TAB/.test(k)) return 'TABLET';
+            if (/^HS/.test(k)) return 'HEAD SET';
+            if (/^CX/.test(k)) return 'CAIXA DE SOM';
+            return recad.ultimoTipo || 'CHROMEBOOK';
+        }
+        function recadAbrirNovo(code) {
+            recad.atual = code;
+            document.getElementById('recadNovoCod').textContent = code;
+            document.getElementById('recadNovoTipo').value = tipoPeloCodigo(code);
+            const loc = document.getElementById('recadNovoLocal');
+            if (!loc.options.length) loc.innerHTML = LOCAIS_PADRAO().map(l => `<option>${escapeHtml(l)}</option>`).join('');
+            loc.value = recad.ultimoLocal || 'Sala de informática';
+            const serie = document.getElementById('recadNovoSerie');
+            serie.value = '';
+            if (!serie._ok) {
+                serie._ok = true;
+                serie.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); recadSalvarNovo(); } });
+            }
+            document.getElementById('recadNovoMsg').textContent = '';
+            document.getElementById('recadNovoForm').style.display = '';
+            recadFeedback('warn', `<strong>${escapeHtml(code)}</strong> não está cadastrado: confira o aparelho e informe o nº de série.`);
             recadRender();
-            closeModal('recadModal');
-            showAddEquipmentModal();
-            document.getElementById('modal_equipmentId').value = code;
-            setEquipmentModalMsg('warn', `Cadastre o aparelho <strong>${escapeHtml(code)}</strong>. Depois clique em "Recadastrar pela leitura" para continuar.`);
-            recad.aberto = false;
+            recadFocarSerie();
+        }
+        function recadFocarSerie() { if (camera.aberta) fecharCamera(); setTimeout(() => document.getElementById('recadNovoSerie').focus(), 60); }
+        function recadFecharNovo() {
+            recad.atual = null;
+            document.getElementById('recadNovoForm').style.display = 'none';
+            if (recad.novos.length) { const prox = recad.novos.shift(); recadAbrirNovo(prox); return; }
+            recadRender();
+            if (!telaToque()) setTimeout(() => document.getElementById('recadInput').focus(), 60);
+        }
+        function recadPularNovo() {
+            recadLog(`⏭️ ${escapeHtml(recad.atual)} — pulado`);
+            recadFeedback('', 'Pulado. Pode ler o próximo.');
+            recadFecharNovo();
+        }
+        async function recadSalvarNovo() {
+            const id = recad.atual;
+            if (!id) return;
+            const tipo = document.getElementById('recadNovoTipo').value;
+            const serial = document.getElementById('recadNovoSerie').value.trim();
+            const local = document.getElementById('recadNovoLocal').value;
+            const msg = document.getElementById('recadNovoMsg');
+            if (!serial && !confirm(`Salvar ${id} sem nº de série?`)) { recadFocarSerie(); return; }
+            if (serial && codeKey(serial).length >= 5) {
+                const dup = allEquipmentUnique().find(x => codeKey(x.eq.serial) === codeKey(serial));
+                if (dup) { msg.className = 'massa-msg error'; msg.innerHTML = `O nº de série ${escapeHtml(serial)} já está no aparelho <strong>${escapeHtml(dup.eq.id)}</strong>.`; beep('error'); recadFocarSerie(); return; }
+            }
+            if (findEquipmentById(id)) { msg.className = 'massa-msg error'; msg.textContent = `${id} já foi cadastrado.`; return; }
+            const hoje = localDateISO();
+            const row = { id, tipo, serial: serial || null, status: 'Disponível', local, data_registro: hoje };
+            msg.className = 'massa-msg'; msg.innerHTML = '<i class="fas fa-sync fa-spin"></i> Salvando…';
+            const { error } = await sb.from('aparelhos').upsert(row);
+            if (error) { console.error(error); msg.className = 'massa-msg error'; msg.textContent = 'Não foi possível salvar: ' + error.message; beep('error'); return; }
+            (equipamentos[tipo] || (equipamentos[tipo] = [])).push({ id, serial, status: 'Disponível', location: local, registrationDate: hoje, notes: '' });
+            syncedStatus.set(id, 'Disponível');
+            recad.feitos.add(id);
+            recad.ultimoTipo = tipo; recad.ultimoLocal = local;
+            beep('ok');
+            recadLog(`🆕 ${escapeHtml(id)} — ${escapeHtml(tipo)} — série ${escapeHtml(serial || '(sem)')}`);
+            recadFeedback('ok', `<strong>${escapeHtml(id)}</strong> cadastrado (${escapeHtml(tipo)}). Pode ler o próximo.`);
+            persistData();
+            try { loadEquipmentTable(); updateDashboard(); } catch (e) {}
+            recadFecharNovo();
         }
         function handleRecadScan(code) { recad.fila = recad.fila.then(() => recadastrar(code)).catch(e => console.error(e)); }
         async function recadastrar(code) {
             const found = findEquipmentByScan(code);
             if (!found) {
-                beep('warn');
                 const c = String(code).trim();
-                if (!recad.novos.includes(c)) recad.novos.push(c);
-                recadFeedback('warn', `<strong>${escapeHtml(c)}</strong> não está cadastrado. Use o botão abaixo para cadastrar.`);
-                recadLog(`⚠️ ${escapeHtml(c)} — não cadastrado`);
-                recadRender();
+                if (recad.atual && codeKey(recad.atual) === codeKey(c)) { recadFocarSerie(); return; }
+                beep('warn');
+                if (recad.atual) {
+                    // já há um cadastro aberto: este fica na fila
+                    if (!recad.novos.some(x => codeKey(x) === codeKey(c))) recad.novos.push(c);
+                    recadFeedback('warn', `<strong>${escapeHtml(c)}</strong> entrou na fila. Termine o cadastro de ${escapeHtml(recad.atual)} primeiro.`);
+                    recadRender();
+                    return;
+                }
+                recadAbrirNovo(c);
                 return;
             }
             const { type, eq } = found;
