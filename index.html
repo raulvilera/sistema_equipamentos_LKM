@@ -1772,14 +1772,15 @@
         .dash-lista { max-height: 560px; overflow: auto; border-radius: 12px; }
         .dash-lista thead th { position: sticky; top: 0; z-index: 1; background: var(--lousa-1); }
         .dash-hora { color: #a9acd8; font-size: .92em; }
-        /* linhas separadas por 2 mm, mostrando o fundo preto */
-        .table-responsive.dash-lista { background: #000 !important; padding: 0 6px 4px; backdrop-filter: none; }
-        .dash-lista table.data-table { border-collapse: separate; border-spacing: 0 2mm; background: transparent; }
-        #dashboard .dash-lista table.data-table tbody td { background: #15173f !important; border: 0 !important; }
-        #dashboard .dash-lista table.data-table tbody tr:hover td { background: #1f2258 !important; }
-        .dash-lista table.data-table tbody td:first-child { border-radius: 8px 0 0 8px; }
-        .dash-lista table.data-table tbody td:last-child { border-radius: 0 8px 8px 0; }
-        .dash-lista table.data-table thead th { background: #000 !important; border: 0 !important; }
+        /* linhas separadas por 2 mm, mostrando o fundo preto (Dashboard, Relatório e Histórico) */
+        .table-responsive.lista-espacada { background: #000 !important; padding: 0 6px 4px; backdrop-filter: none; }
+        .lista-espacada table.data-table { border-collapse: separate; border-spacing: 0 2mm; background: transparent; }
+        .tab-content .lista-espacada table.data-table tbody td { background: #15173f !important; border: 0 !important; }
+        .tab-content .lista-espacada table.data-table tbody tr:hover td { background: #1f2258 !important; }
+        .lista-espacada table.data-table tbody td:first-child { border-radius: 8px 0 0 8px; }
+        .lista-espacada table.data-table tbody td:last-child { border-radius: 0 8px 8px 0; }
+        .lista-espacada table.data-table thead th { background: #000 !important; border: 0 !important; }
+        @media (max-width: 768px) { .table-responsive.lista-espacada { background: transparent !important; padding: 0; } }
         @media (max-width: 768px) { .dash-lista { max-height: none; } .dash-lista-ctrl, .dash-lista-ctrl input { width: 100%; } }
 
         /* =====================================================================
@@ -2156,7 +2157,7 @@
                         <input type="search" id="dashBusca" class="form-control" placeholder="Buscar código, série ou local" oninput="updateRecentActivities()">
                     </div>
                 </div>
-                <div class="table-responsive dash-lista">
+                <div class="table-responsive dash-lista lista-espacada">
                     <table class="data-table">
                         <thead>
                             <tr>
@@ -2602,7 +2603,7 @@
                 </div>
                 
                 <div id="reportContent" style="margin-top: 30px;">
-                    <div class="table-responsive">
+                    <div class="table-responsive lista-espacada">
                         <table class="data-table">
                             <thead>
                                 <tr>
@@ -2997,7 +2998,7 @@
                     </div>
                 </div>
                 
-                <div id="historyTable" class="table-responsive">
+                <div id="historyTable" class="table-responsive lista-espacada">
                     <table class="data-table">
                         <thead>
                             <tr>
