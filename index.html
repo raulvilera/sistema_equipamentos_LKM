@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0b0d24">
+    <meta name="copyright" content="© 2025–2026 Raul Pereira Vilera Junior. Todos os direitos reservados.">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1754,6 +1755,9 @@
             0%, 100% { box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 0 18px rgba(255,255,255,.10), 0 24px 60px rgba(0,0,0,.7); }
             50%      { box-shadow: 0 0 0 1px rgba(255,255,255,.10), 0 0 34px rgba(255,255,255,.24), 0 24px 60px rgba(0,0,0,.7); }
         }
+        .rodape-direitos { text-align: center; font-size: 12px; color: #7f82ad; padding: 18px 12px calc(18px + env(safe-area-inset-bottom)); }
+        @media (max-width: 768px) { .rodape-direitos { padding-bottom: calc(92px + env(safe-area-inset-bottom)); } }
+        @media print { .rodape-direitos { display: none; } }
         @media (prefers-reduced-motion: reduce) { #fichaModal .modal-content.modal-content { animation: none; } }
         #fichaModal .modal-header, #fichaModal .modal-footer { background: transparent !important; border-color: rgba(255, 255, 255, .08) !important; }
         #fichaModal .ficha-item { background: #07070c; border-color: rgba(255, 255, 255, .09); }
@@ -3292,9 +3296,9 @@
     </div>
 
     <script>
-        // Dados completos dos professores
-        const teacherEmails = {
-        };
+        // Professores: vêm do banco (tabela "professores") depois do login.
+        // Nenhum nome ou e-mail fica no código do site.
+        const teacherEmails = {};
 
         // Dados das salas por turma
         const salasPorTurmaPeriodo = {
@@ -3733,21 +3737,7 @@
             const filterTeacherSelect = document.getElementById('reservationTeacherFilter');
             const reserveTeacherSelect = document.getElementById('reserveTeacher');
             
-            for (const nome in teacherEmails) {
-                const option = document.createElement('option');
-                option.value = nome;
-                option.textContent = nome;
-                teacherSelect.appendChild(option);
-                
-                const option2 = option.cloneNode(true);
-                reservationTeacherSelect.appendChild(option2);
-                
-                const option3 = option.cloneNode(true);
-                filterTeacherSelect.appendChild(option3);
-                
-                const option4 = option.cloneNode(true);
-                reserveTeacherSelect.appendChild(option4);
-            }
+            preencherSelectsProfessores();
             
             // Inicializa o calendário
             renderCalendar(currentMonth, currentYear);
@@ -6979,6 +6969,7 @@ Data: ${formatDate(reserve.date)}`);
             if (userRole === 'gestor') {
                 startCloudSync();
                 carregarNomesEquipe();
+                carregarProfessores();
             } else {
                 stopCloudSync();
                 openTab('agenda');
@@ -8226,6 +8217,33 @@ Data: ${formatDate(reserve.date)}`);
             c.addEventListener('click', ir);
             c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
         });
+
+        // ---------- Professores (do banco, só para quem está logado) ----------
+        function preencherSelectsProfessores() {
+            const nomes = Object.keys(teacherEmails).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            ['teacherName', 'reservationTeacher', 'reservationTeacherFilter', 'reserveTeacher'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                const atual = sel.value;
+                [...sel.options].forEach(o => { if (o.value && o.dataset.prof) o.remove(); });
+                nomes.forEach(nome => {
+                    const o = document.createElement('option');
+                    o.value = nome; o.textContent = nome; o.dataset.prof = '1';
+                    sel.appendChild(o);
+                });
+                if (atual) sel.value = atual;
+            });
+        }
+        async function carregarProfessores() {
+            try {
+                const { data, error } = await sb.from('professores').select('nome,email').order('nome');
+                if (error) throw error;
+                Object.keys(teacherEmails).forEach(k => delete teacherEmails[k]);
+                (data || []).forEach(p => { if (p.nome) teacherEmails[p.nome] = p.email || ''; });
+                preencherSelectsProfessores();
+            } catch (e) { console.warn('Professores', e); }
+        }
     </script>
+<footer class="rodape-direitos">© 2025–2026 Raul Pereira Vilera Junior · Sistema de Gestão de Equipamentos · Todos os direitos reservados.</footer>
 </body>
 </html>

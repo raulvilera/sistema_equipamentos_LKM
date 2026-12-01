@@ -1,5 +1,5 @@
 -- Agendamentos de aparelhos (aplicado em 29/11/2026 no projeto dgdashmtdudlhqbpkupu)
--- Professores (80, carregados da lista teacherEmails do index.html) e gestores (<e-mail>).
+-- Professores (carregados à parte, direto no banco) e gestores.
 -- Resumo da estrutura; o SQL completo foi aplicado pelas migrações
 -- "agendamentos_professores_gestores" e "carga_professores" (ver Supabase > Database > Migrations).
 
@@ -33,6 +33,6 @@
 
 -- 29/11/2026: papel de desenvolvedor (acesso total + "Ver como" no site)
 --   alter table public.gestores add column papel text not null default 'gestor' check (papel in ('gestor','desenvolvedor'));
---   desenvolvedor: <e-mail>, <e-mail>
---   gestoras CGP: erineidearagao@prof/professor.educacao.sp.gov.br, patriciag@prof/professor.educacao.sp.gov.br
+--   desenvolvedor: (e-mails cadastrados direto no banco)
+--   gestoras CGP: (e-mails cadastrados direto no banco)
 --   meu_perfil() passou a devolver o papel da tabela gestores
