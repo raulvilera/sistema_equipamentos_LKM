@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0b0d24">
+    <meta name="copyright" content="© 2025–2026 Raul Pereira Vilera Junior. Todos os direitos reservados.">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1754,6 +1755,9 @@
             0%, 100% { box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 0 18px rgba(255,255,255,.10), 0 24px 60px rgba(0,0,0,.7); }
             50%      { box-shadow: 0 0 0 1px rgba(255,255,255,.10), 0 0 34px rgba(255,255,255,.24), 0 24px 60px rgba(0,0,0,.7); }
         }
+        .rodape-direitos { text-align: center; font-size: 12px; color: #7f82ad; padding: 18px 12px calc(18px + env(safe-area-inset-bottom)); }
+        @media (max-width: 768px) { .rodape-direitos { padding-bottom: calc(92px + env(safe-area-inset-bottom)); } }
+        @media print { .rodape-direitos { display: none; } }
         @media (prefers-reduced-motion: reduce) { #fichaModal .modal-content.modal-content { animation: none; } }
         #fichaModal .modal-header, #fichaModal .modal-footer { background: transparent !important; border-color: rgba(255, 255, 255, .08) !important; }
         #fichaModal .ficha-item { background: #07070c; border-color: rgba(255, 255, 255, .09); }
@@ -3292,89 +3296,9 @@
     </div>
 
     <script>
-        // Dados completos dos professores
-        const teacherEmails = {
-            "ALEX LUTH PEREIRA MARANHAO": "luth@prof.educacao.sp.gov.br",
-            "ALEXSANDRA PAULA VARELLA DE SOUZA": "avarella@prof.educacao.sp.gov.br",
-            "ALISON VASCONCELOS BESERRA": "alisonv@prof.educacao.sp.gov.br",
-            "AMAURI TEODORO DE OLIVEIRA": "amaurit@prof.educacao.sp.gov.br",
-            "ANA PAULA DOS SANTOS": "paulasantosa@prof.educacao.sp.gov.br",
-            "ANDREIA DOS SANTOS FREITAS": "sanfreitas@prof.educacao.sp.gov.br",
-            "ANDREIA MADUREIRA REIS": "andreiamadureira@prof.educacao.sp.gov.br",
-            "ANTONIO CARLOS DE OLIVEIRA": "antoniocarloso@prof.educacao.sp.gov.br",
-            "ANTONIO RAMOS DE ARAUJO": "antonioramosaraujo@prof.educacao.sp.gov.br",
-            "ANTONIO WILTON WANDERLEY CABRAL": "antoniowilton@prof.educacao.sp.gov.br",
-            "AUGUSTO LINO PESSOA NETO": "augustolino@prof.educacao.sp.gov.br",
-            "AUREA MARIA DE JESUS MARQUES": "aureamaria@prof.educacao.sp.gov.br",
-            "CAROLINA PERNOMIAN PARUSSOLO": "carolinapernomian@prof.educacao.sp.gov.br",
-            "CASSIA OLIVEIRA ANTONIAZI": "cassiaosilva@prof.educacao.sp.gov.br",
-            "CLAUDINEIA DE AGUIAR LIMA": "aguiarl@prof.educacao.sp.gov.br",
-            "DANIEL DE FREITAS ALMEIDA": "danielalmeida@prof.educacao.sp.gov.br",
-            "DANIEL LOPES BARBOSA": "daniellopesbarbosa@prof.educacao.sp.gov.br",
-            "DANIELA FERREIRA LIMA": "danielafilma@prof.educacao.sp.gov.br",
-            "DANIELLE LUCIA BATISTA DE ALMEIDA": "danieleLucia@prof.educacao.sp.gov.br",
-            "EDIANE VIEIRA DA SILVA": "ediane@prof.educacao.sp.gov.br",
-            "EDILEUSA NUNES PEREIRA": "edileusa@prof.educacao.sp.gov.br",
-            "EDUARDO HENRIQUE DA FONSECA": "henriquefonseca@prof.educacao.sp.gov.br",
-            "ELIANE SANTOS SILVA": "essantos@prof.educacao.sp.gov.br",
-            "ELIAS MONTEIRO DA SILVA": "elias1@prof.educacao.sp.gov.br",
-            "ELISABETE APARECIDA PIRES": "elisabetepires@prof.educacao.sp.gov.br",
-            "ELZA DE FARIA PEREIRA": "elzafariapereira@prof.educacao.sp.gov.br",
-            "EMERSON GABLER DE ALMEIDA": "egabler@prof.educacao.sp.gov.br",
-            "EUZELI ARAUJO DE OLIVEIRA": "euzeli@prof.educacao.sp.gov.br",
-            "FABIANO AUGUSTO PIEDADE": "fabianoaugusto@prof.educacao.sp.gov.br",
-            "FABIO CAMILO": "camilof@prof.educacao.sp.gov.br",
-            "FERNANDO JOSE DA SILVA FILHO": "fernandojs@prof.educacao.sp.gov.br",
-            "FLAVIA CRISTINA APARECIDA BICHLER": "flaviacri@prof.educacao.sp.gov.br",
-            "FLAVIO CARDOSO FLEURY": "flaviofleury@prof.educacao.sp.gov.br",
-            "FRANCISCA EDIVANIA DE MORAIS COSTA": "fedivania@prof.educacao.sp.gov.br",
-            "GABRIELA SERIGHELLI DE MELO": "gabrielaserighelli@prof.educacao.sp.gov.br",
-            "GELSON DE ALMEIDA BATISTA": "gelsonalmeida@prof.educacao.sp.gov.br",
-            "GENILTON DE OLIVEIRA SILVER": "genilton@prof.educacao.sp.gov.br",
-            "GIANI CRISTINA DO PRADO": "gianiprado@prof.educacao.sp.gov.br",
-            "INGRYD CAROLINA SUGUIMOTO VIEIRA": "ingryd@prof.educacao.sp.gov.br",
-            "IVANILDES DOS SANTOS OSHIKAWA": "oshikawa@prof.educacao.sp.gov.br",
-            "JANINA DOS PASSOS BRAGA DE ALMEIDA": "janinabraga@prof.educacao.sp.gov.br",
-            "JOSE APARECIDO DA SILVA": "joseaparecidosilva@prof.educacao.sp.gov.br",
-            "JUAREZ GOMES DE MAGALHAES FILHO": "juarezgomes@prof.educacao.sp.gov.br",
-            "JUREMA SOLEDADE FURINI SANTOS": "juremas@prof.educacao.sp.gov.br",
-            "KATIUSCIA ALVES BOMFIM": "katiusciabornfim@prof.educacao.sp.gov.br",
-            "LUANA CAROLINE ALVES LIMA": "luanalima01@prof.educacao.sp.gov.br",
-            "LUANA DE FREITAS SILVA": "luanafreitas@prof.educacao.sp.gov.br",
-            "LUCIANA NOVAIS CORREIA SANTOS": "novaiscorreia@prof.educacao.sp.gov.br",
-            "LUCIANO MOREIRA DE AZEVEDO": "lucianomoreira@prof.educacao.sp.gov.br",
-            "MARCIEL DA SILVA": "marcielsilva@prof.educacao.sp.gov.br",
-            "MARIA HELENA CUNHA MORO": "marcunha@prof.educacao.sp.gov.br",
-            "MARIA QUITÉRIA FERREIRA DOS SANTOS": "quiteriasantos@prof.educacao.sp.gov.br",
-            "MARINA DA CONCEICAO FRANCISCO SILVA": "marinafrancisco@prof.educacao.sp.gov.br",
-            "MAURICIO DE BARROS SANTOS": "mauriciobsantos@prof.educacao.sp.gov.br",
-            "MICHELE DE PINHO MORAES": "michelepinho@prof.educacao.sp.gov.br",
-            "MOISES ANTONIO DE BARROS": "moisesbarros@prof.educacao.sp.gov.br",
-            "PAULA ARMANI VILA": "paulaarmani@prof.educacao.sp.gov.br",
-            "PAULO ROBERTO DA SILVA ITO": "pauloito@prof.educacao.sp.gov.br",
-            "PEDRO ZANOTTI FILHO": "pedrozanotti@prof.educacao.sp.gov.br",
-            "RAUL PEREIRA VILERA JUNIOR": "vilera@prof.educacao.sp.gov.br",
-            "REGIANE CURTI DE SOUZA OLIVEIRA": "regianecurti@prof.educacao.sp.gov.br",
-            "REGINA DA SILVA CASTRO": "reginasilvacastro@prof.educacao.sp.gov.br",
-            "RICARDO AMERICO DA SILVA": "ricardoamerico@prof.educacao.sp.gov.br",
-            "ROBERTO SALGADO": "robertosalgado@prof.educacao.sp.gov.br",
-            "RODRIGO VIEIRA": "rodrigovieira1@prof.educacao.sp.gov.br",
-            "ROSANGELA CAFASSO MOREIRA": "cafasso@prof.educacao.sp.gov.br",
-            "ROSIMERY DE SOUZA PESSOA": "rosimerypessoa@prof.educacao.sp.gov.br",
-            "ROSMARA DA SILVA CARDOSO": "rosmaracardoso@prof.educacao.sp.gov.br",
-            "SANDRA CRISTINA MACEDO MORAES": "sandracristinamacedo@prof.educacao.sp.gov.br",
-            "SELMA GOMES DA SILVA": "selmagomess@prof.educacao.sp.gov.br",
-            "SERGIO AGRIPINO VILLA NOVA": "sergioagripino@prof.educacao.sp.gov.br",
-            "SOLANGE ALMEIDA DA SILVA": "almeidafazio@prof.educacao.sp.gov.br",
-            "SUZINEIDE SILVA DE FREITAS": "suzineidefreitas@prof.educacao.sp.gov.br",
-            "THIAGO FABIANO BRITO": "thiagofabiano@prof.educacao.sp.gov.br",
-            "TITTO AUGUSTO NASCIMENTO SILVA": "titto@prof.educacao.sp.gov.br",
-            "VANDERSON HYPPOLITO": "vhypolito@prof.educacao.sp.gov.br",
-            "VANESSA IVETE GOMES DOS SANTOS": "vanessaivete@prof.educacao.sp.gov.br",
-            "VANIA PENHA DE BARROS": "vaniapenha@prof.educacao.sp.gov.br",
-            "VIVIANE LEAL CAMERA DE MORAES": "camera@prof.educacao.sp.gov.br",
-            "WILSON RODRIGUES MOTA": "wmota@prof.educacao.sp.gov.br"
-        };
+        // Professores: vêm do banco (tabela "professores") depois do login.
+        // Nenhum nome ou e-mail fica no código do site.
+        const teacherEmails = {};
 
         // Dados das salas por turma
         const salasPorTurmaPeriodo = {
@@ -3813,21 +3737,7 @@
             const filterTeacherSelect = document.getElementById('reservationTeacherFilter');
             const reserveTeacherSelect = document.getElementById('reserveTeacher');
             
-            for (const nome in teacherEmails) {
-                const option = document.createElement('option');
-                option.value = nome;
-                option.textContent = nome;
-                teacherSelect.appendChild(option);
-                
-                const option2 = option.cloneNode(true);
-                reservationTeacherSelect.appendChild(option2);
-                
-                const option3 = option.cloneNode(true);
-                filterTeacherSelect.appendChild(option3);
-                
-                const option4 = option.cloneNode(true);
-                reserveTeacherSelect.appendChild(option4);
-            }
+            preencherSelectsProfessores();
             
             // Inicializa o calendário
             renderCalendar(currentMonth, currentYear);
@@ -7059,6 +6969,7 @@ Data: ${formatDate(reserve.date)}`);
             if (userRole === 'gestor') {
                 startCloudSync();
                 carregarNomesEquipe();
+                carregarProfessores();
             } else {
                 stopCloudSync();
                 openTab('agenda');
@@ -8306,6 +8217,33 @@ Data: ${formatDate(reserve.date)}`);
             c.addEventListener('click', ir);
             c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ir(); } });
         });
+
+        // ---------- Professores (do banco, só para quem está logado) ----------
+        function preencherSelectsProfessores() {
+            const nomes = Object.keys(teacherEmails).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            ['teacherName', 'reservationTeacher', 'reservationTeacherFilter', 'reserveTeacher'].forEach(id => {
+                const sel = document.getElementById(id);
+                if (!sel) return;
+                const atual = sel.value;
+                [...sel.options].forEach(o => { if (o.value && o.dataset.prof) o.remove(); });
+                nomes.forEach(nome => {
+                    const o = document.createElement('option');
+                    o.value = nome; o.textContent = nome; o.dataset.prof = '1';
+                    sel.appendChild(o);
+                });
+                if (atual) sel.value = atual;
+            });
+        }
+        async function carregarProfessores() {
+            try {
+                const { data, error } = await sb.from('professores').select('nome,email').order('nome');
+                if (error) throw error;
+                Object.keys(teacherEmails).forEach(k => delete teacherEmails[k]);
+                (data || []).forEach(p => { if (p.nome) teacherEmails[p.nome] = p.email || ''; });
+                preencherSelectsProfessores();
+            } catch (e) { console.warn('Professores', e); }
+        }
     </script>
+<footer class="rodape-direitos">© 2025–2026 Raul Pereira Vilera Junior · Sistema de Gestão de Equipamentos · Todos os direitos reservados.</footer>
 </body>
 </html>

@@ -48,10 +48,10 @@ create policy "gerenciador gerencia professores" on public.professores
   for all to authenticated using (public.pode_gerenciar()) with check (public.pode_gerenciar());
 
 insert into public.gestores (email, nome, papel) values
-  ('juarezgomes@prof.educacao.sp.gov.br', 'JUAREZ GOMES DE MAGALHAES FILHO', 'gestor'),
-  ('proati.923357@aluno.educacao.sp.gov.br', 'BRUNA (PROATI)', 'gestor'),
-  ('regianecurti@prof.educacao.sp.gov.br', 'REGIANE CURTI DE SOUZA OLIVEIRA', 'administrador')
+  ('<e-mail>', '<nome>', 'gestor'),
+  ('<e-mail>', '<nome>', 'gestor'),
+  ('<e-mail>', '<nome>', 'administrador')
 on conflict (email) do update set nome = excluded.nome, papel = excluded.papel;
 update public.gestores set papel = 'administrador'
-  where email in ('erineidearagao@prof.educacao.sp.gov.br','erineidearagao@professor.educacao.sp.gov.br',
-                  'patriciag@prof.educacao.sp.gov.br','patriciag@professor.educacao.sp.gov.br');
+  where email in ('<e-mail>','<e-mail>',
+                  '<e-mail>','<e-mail>');
