@@ -6496,6 +6496,36 @@ Data: ${formatDate(reserve.date)}`);
             return lista;
         }
 
+        // Números que faltam dentro da sequência de cada tipo (ex.: LTB-04 se houver LTB-03 e LTB-05).
+        // Agrupa por tipo + prefixo, para que códigos diferentes não se misturem.
+        function lacunasPorSequencia(lista) {
+            const grupos = {};
+            lista.forEach(({ tipo, eq }) => {
+                const m = String(eq.id || '').toUpperCase().match(/^(.*?)[\s\-_]*(\d+)\s*$/);
+                if (!m) return;
+                const chave = tipo + '|' + m[1].replace(/[^A-Z]/g, '');
+                (grupos[chave] = grupos[chave] || { tipo, prefixo: m[1].replace(/[\s\-_]+$/, ''), nums: new Set(), larg: 0 });
+                grupos[chave].nums.add(Number(m[2]));
+                grupos[chave].larg = Math.max(grupos[chave].larg, m[2].length);
+            });
+            return Object.values(grupos).map(g => {
+                const ns = [...g.nums].sort((a, b) => a - b);
+                const faltam = [];
+                for (let n = ns[0]; n <= ns[ns.length - 1]; n++) if (!g.nums.has(n)) faltam.push(n);
+                return { tipo: g.tipo, prefixo: g.prefixo, larg: g.larg, faltam };
+            }).filter(g => g.faltam.length);
+        }
+
+        function avisoLacunas(base) {
+            const itens = lacunasPorSequencia(base);
+            if (!itens.length) return '';
+            const linhas = itens.map(g => {
+                const codigos = g.faltam.map(n => escapeHtml((g.prefixo ? g.prefixo + '-' : '') + String(n).padStart(g.larg, '0'))).join(', ');
+                return `<div><strong>${escapeHtml(g.tipo)}</strong>: ${g.faltam.length} faltando (${codigos})</div>`;
+            }).join('');
+            return `<div class="aviso-lacunas" role="status" style="flex-basis:100%;margin-top:8px;padding:8px 12px;border-radius:8px;background:rgba(241,196,15,.15);border:1px solid #f1c40f;font-size:.9em;text-align:left"><i class="fas fa-exclamation-triangle"></i> <strong>Números que faltam na sequência:</strong>${linhas}</div>`;
+        }
+
         function loadEquipmentTable() {
             const tbody = document.getElementById('equipmentTable');
             if (!tbody) return;
@@ -6511,7 +6541,7 @@ Data: ${formatDate(reserve.date)}`);
             document.getElementById('equipmentCounters').innerHTML =
                 `<span>Total<strong>${base.length}</strong></span>` +
                 ['Disponível', 'Em uso', 'Manutenção', 'Com avarias', 'Desuso']
-                    .filter(st => cont[st]).map(st => `<span>${st}<strong>${cont[st]}</strong></span>`).join('');
+                    .filter(st => cont[st]).map(st => `<span>${st}<strong>${cont[st]}</strong></span>`).join('') + avisoLacunas(base);
 
             const lista = base.filter(({ tipo, eq }) => {
                 if (fStatus !== 'all' && eq.status !== fStatus) return false;
